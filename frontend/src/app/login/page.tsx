@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowRight, Loader2, Lock, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, Lock, Mail, Sparkles, User } from "lucide-react";
 import { api } from "@/lib/api";
 
 function LoginForm() {
@@ -133,13 +133,6 @@ function LoginForm() {
             ? "Access your own Instagram Business accounts, brand kits, and schedule."
             : "Manage multiple Instagram accounts privately under your own login."}
         </p>
-
-        {nextPath && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600" />
-            <span>Sign in required before opening {nextPath}</span>
-          </div>
-        )}
 
         {error && (
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
