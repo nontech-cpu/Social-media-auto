@@ -262,22 +262,22 @@ export function PostComposerModal({
   return (
     <div
       onPaste={handlePaste}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
     >
       <div className="glass-panel flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 className="text-base font-bold text-white">
+            <h2 className="text-base font-bold text-slate-900">
               {editingPost ? "Edit Scheduled Post" : "AI Post & Reel Studio"}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Preview everything live, edit caption or hashtags, then publish now or auto-queue.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/10 p-2 text-slate-400 hover:bg-white/5 hover:text-white"
+            className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />
           </button>
@@ -287,19 +287,19 @@ export function PostComposerModal({
           {/* Left Editor */}
           <div className="space-y-5">
             {error && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 {error}
               </div>
             )}
 
             {nonHttpsWarning && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                 Local preview mode active (`MEDIA_STORAGE_PROVIDER=local`). Before live Instagram publishing on Meta, set `MEDIA_STORAGE_PROVIDER=cloudinary` in `.env` so media has a public HTTPS URL.
               </div>
             )}
 
             {mediaWarnings.length > 0 && (
-              <div className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                 <p className="font-semibold">Instagram Media Spec Check:</p>
                 {mediaWarnings.map((warn, i) => (
                   <p key={i}>• {warn}</p>
@@ -309,7 +309,7 @@ export function PostComposerModal({
 
             {/* Top Mode Tabs: Post / Reel vs Instagram Story (24h) */}
             {!editingPost && (
-              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/40 p-1.5">
+              <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -317,8 +317,8 @@ export function PostComposerModal({
                   }}
                   className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
                     mediaType !== "STORIES"
-                      ? "bg-emerald-500 text-slate-950 shadow-sm"
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "text-slate-600 hover:bg-white hover:text-slate-900"
                   }`}
                 >
                   Feed Post / Reel / Carousel
@@ -331,8 +331,8 @@ export function PostComposerModal({
                   }}
                   className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
                     mediaType === "STORIES"
-                      ? "bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 text-white shadow-sm"
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      ? "bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 text-white shadow-sm"
+                      : "text-slate-600 hover:bg-white hover:text-slate-900"
                   }`}
                 >
                   Instagram Story (24h)
@@ -341,13 +341,13 @@ export function PostComposerModal({
             )}
 
             {/* Format + Upload */}
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-white">
+                <span className="text-xs font-semibold text-slate-900">
                   1. {mediaType === "STORIES" ? "Story Visual (9:16 Photo or Video ≤ 60s)" : "Media & Format"}
                 </span>
                 {mediaType !== "STORIES" && (
-                  <div className="flex gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+                  <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1">
                     {(["REELS", "IMAGE", "CAROUSEL"] as const).map((fmt) => (
                       <button
                         key={fmt}
@@ -355,8 +355,8 @@ export function PostComposerModal({
                         onClick={() => setMediaType(fmt)}
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                           mediaType === fmt
-                            ? "bg-emerald-500 text-slate-950"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
                         {fmt}
@@ -366,11 +366,11 @@ export function PostComposerModal({
                 )}
               </div>
 
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-black/30 px-4 py-4 text-xs text-slate-300 transition hover:border-emerald-400/60">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-xs text-slate-600 transition hover:border-emerald-500 hover:text-slate-900">
                 {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
                 ) : (
-                  <Upload className="h-4 w-4 text-emerald-400" />
+                  <Upload className="h-4 w-4 text-emerald-600" />
                 )}
                 <span>
                   {uploading
@@ -391,13 +391,13 @@ export function PostComposerModal({
                   {mediaUrls.map((url, idx) => (
                     <div
                       key={`${url}-${idx}`}
-                      className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] text-slate-300"
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-700"
                     >
                       <span className="max-w-[190px] truncate">{url}</span>
                       <button
                         type="button"
                         onClick={() => setMediaUrls(mediaUrls.filter((_, i) => i !== idx))}
-                        className="text-slate-500 hover:text-rose-400"
+                        className="text-slate-400 hover:text-rose-600"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -408,8 +408,8 @@ export function PostComposerModal({
             </div>
 
             {/* AI Prompt */}
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <span className="text-xs font-semibold text-white">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <span className="text-xs font-semibold text-slate-900">
                 {mediaType === "STORIES"
                   ? "2. AI Story Concept, On-Screen Text & Sticker Ideas (Any Style)"
                   : "2. AI Caption & Trending Reach Hashtags"}
@@ -423,13 +423,13 @@ export function PostComposerModal({
                       ? "Describe your Story idea (e.g., behind-the-scenes product launch poll)"
                       : "Describe your Reel/Post (e.g., 3 AI workflows for small businesses)"
                   }
-                  className="flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500"
                 />
                 <button
                   type="button"
                   onClick={handleGenerateAI}
                   disabled={generating}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-4 py-2 text-xs font-semibold text-slate-950 disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   {generating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -447,7 +447,7 @@ export function PostComposerModal({
                     ? "Custom style/vibe (optional: minimal quote, flash sale urgency, casual Hinglish poll...)"
                     : "Custom style/tone (optional: storytelling, bold founder take, Hinglish, educational...)"
                 }
-                className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-1.5 text-[11px] text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-400"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-[11px] text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-500"
               />
 
               {aiPackage && aiPackage.variants.length > 0 && (
@@ -459,7 +459,7 @@ export function PostComposerModal({
                       onClick={() =>
                         setCaption(`${v.hook}\n\n${v.caption_body}\n\n${v.call_to_action}`)
                       }
-                      className="rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/20"
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100"
                     >
                       Use &ldquo;{v.angle}&rdquo; Hook
                     </button>
@@ -468,7 +468,7 @@ export function PostComposerModal({
               )}
 
               <div>
-                <label className="text-[11px] text-slate-400">
+                <label className="text-[11px] font-medium text-slate-600">
                   {mediaType === "STORIES"
                     ? "On-Screen Story Text / Sticker Plan (previewed live — Meta publishes the Story image/video directly)"
                     : "Editable Caption"}
@@ -482,19 +482,19 @@ export function PostComposerModal({
                       ? "Write on-screen text or interactive poll/question sticker ideas for your Story..."
                       : "Write or refine your caption..."
                   }
-                  className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 p-3 text-xs leading-relaxed text-white outline-none focus:border-emerald-400"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500"
                 />
               </div>
 
               {/* Hashtag Editor */}
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                    <Hash className="h-3 w-3 text-emerald-400" />
+                  <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                    <Hash className="h-3 w-3 text-emerald-600" />
                     Trending &amp; Niche Hashtags ({hashtags.length})
                   </label>
                   {aiPackage && (
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-500">
                       Meta 7d quota: {aiPackage.meta_weekly_quota_used}/
                       {aiPackage.meta_weekly_quota_limit}
                     </span>
@@ -502,7 +502,7 @@ export function PostComposerModal({
                 </div>
 
                 {aiPackage && (
-                  <p className="mt-1 text-[11px] text-emerald-300/90">
+                  <p className="mt-1 text-[11px] text-emerald-700">
                     {aiPackage.hashtag_strategy_note}
                   </p>
                 )}
@@ -522,24 +522,24 @@ export function PostComposerModal({
                               } — ${metaInfo.why_it_boosts_reach}`
                             : "Click to remove"
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-200 hover:border-rose-400/50 hover:bg-rose-500/10"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
                       >
                         <span>{tag}</span>
                         {metaInfo?.rankability && metaInfo.rankability !== "unknown" && (
                           <span
                             className={`rounded px-1 text-[9px] font-semibold uppercase ${
                               metaInfo.rankability === "winnable"
-                                ? "bg-emerald-400/20 text-emerald-300"
+                                ? "bg-emerald-200/70 text-emerald-800"
                                 : metaInfo.rankability === "stretch"
-                                  ? "bg-amber-400/20 text-amber-300"
-                                  : "bg-rose-400/20 text-rose-300"
+                                  ? "bg-amber-200/70 text-amber-800"
+                                  : "bg-rose-200/70 text-rose-800"
                             }`}
                           >
                             {metaInfo.rankability}
                           </span>
                         )}
                         {metaInfo?.meta_validated && (
-                          <Check className="h-2.5 w-2.5 text-emerald-400" />
+                          <Check className="h-2.5 w-2.5 text-emerald-600" />
                         )}
                         <X className="h-2.5 w-2.5 opacity-60" />
                       </button>
@@ -553,12 +553,12 @@ export function PostComposerModal({
                     onChange={(e) => setCustomTagInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustomHashtag())}
                     placeholder="Add custom #hashtag"
-                    className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white outline-none focus:border-emerald-400"
+                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500"
                   />
                   <button
                     type="button"
                     onClick={addCustomHashtag}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/5"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add
                   </button>
@@ -567,9 +567,9 @@ export function PostComposerModal({
             </div>
 
             {/* Timing Selector */}
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                <CalendarClock className="h-4 w-4 text-indigo-400" />
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                <CalendarClock className="h-4 w-4 text-indigo-600" />
                 3. When to Publish ({account.timezone})
               </span>
 
@@ -580,8 +580,8 @@ export function PostComposerModal({
                     onClick={() => setTimingMode("best")}
                     className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                       timingMode === "best"
-                        ? "border-emerald-400 bg-emerald-500/15 text-white"
-                        : "border-white/10 bg-black/30 text-slate-400"
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                        : "border-slate-200 bg-white text-slate-600"
                     }`}
                   >
                     <p className="font-semibold">AI Best Time</p>
@@ -594,8 +594,8 @@ export function PostComposerModal({
                     onClick={() => setTimingMode("now")}
                     className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                       timingMode === "now"
-                        ? "border-indigo-400 bg-indigo-500/15 text-white"
-                        : "border-white/10 bg-black/30 text-slate-400"
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-900"
+                        : "border-slate-200 bg-white text-slate-600"
                     }`}
                   >
                     <p className="font-semibold">Post Now</p>
@@ -607,8 +607,8 @@ export function PostComposerModal({
                   onClick={() => setTimingMode("custom")}
                   className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                     timingMode === "custom"
-                      ? "border-emerald-400 bg-emerald-500/15 text-white"
-                      : "border-white/10 bg-black/30 text-slate-400"
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                      : "border-slate-200 bg-white text-slate-600"
                   }`}
                 >
                   <p className="font-semibold">Custom Time</p>
@@ -617,7 +617,7 @@ export function PostComposerModal({
               </div>
 
               {timingMode === "best" && aiPackage?.recommended_slot && (
-                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
                   <strong>Recommended: {aiPackage.recommended_slot.local_display}</strong>
                   <p className="mt-1 text-[11px] opacity-90">
                     {aiPackage.recommended_slot.rationale}
@@ -630,7 +630,7 @@ export function PostComposerModal({
                   type="datetime-local"
                   value={customDatetime}
                   onChange={(e) => setCustomDatetime(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-400 sm:w-72"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-emerald-500 sm:w-72"
                 />
               )}
             </div>
@@ -638,7 +638,7 @@ export function PostComposerModal({
 
           {/* Right Live Preview */}
           <div className="space-y-4">
-            <p className="text-center text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
               Pre-Publish Live Preview
             </p>
             <InstagramPreview
@@ -659,11 +659,11 @@ export function PostComposerModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-white/10 px-6 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-white/15 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/5"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>
@@ -671,7 +671,7 @@ export function PostComposerModal({
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
           >
             {submitting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

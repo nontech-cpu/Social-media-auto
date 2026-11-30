@@ -1,6 +1,7 @@
 import type {
   AIUsageSummary,
   AnalyticsOverview,
+  AuthUser,
   BrandProfile,
   CopilotMessage,
   GeneratedPostPackage,
@@ -11,12 +12,12 @@ import type {
   ScheduledPost,
 } from "./types";
 
-const API_BASE = (
+const DIRECT_BACKEND_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
 
-async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+async function rawRequest<T>(url: string, init?: RequestInit, redirectOn401 = true): Promise<T> {
+  const res = await fetch(url, {
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
@@ -25,6 +26,13 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (!res.ok) {
+    if (res.status === 401 && redirectOn401 && typeof window !== "undefined") {
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/") {
+        const nextUrl = `${path}${window.location.search}`;
+        window.location.href = `/login?next=${encodeURIComponent(nextUrl)}`;
+      }
+    }
     let detail = `Request failed (${res.status})`;
     try {
       const payload = await res.json();
@@ -37,8 +45,54 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const normalized = path.startsWith("/api/") ? path.slice(5) : path.replace(/^\//, "");
+  return rawRequest<T>(`/api/proxy/${normalized}`, init, true);
+}
+
 export const api = {
-  baseUrl: API_BASE,
+  baseUrl: DIRECT_BACKEND_BASE,
+
+  // User Auth & Session (first-party HttpOnly cookie via Next.js Route Handlers)
+  me: () =>
+    rawRequest<{ authenticated: boolean; user: AuthUser | null }>(
+      "/api/session/me",
+      undefined,
+      false
+    ),
+  login: (email: string, password: string) =>
+    rawRequest<{ user: AuthUser }>(
+      "/api/session/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      },
+      false
+    ),
+  register: (email: string, password: string, full_name = "") =>
+    rawRequest<{ user: AuthUser }>(
+      "/api/session/register",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password, full_name }),
+      },
+      false
+    ),
+  logout: () =>
+    rawRequest<{ logged_out: boolean }>(
+      "/api/session/logout",
+      { method: "POST" },
+      false
+    ),
+  changePassword: (current_password: string, new_password: string) =>
+    rawRequest<{ updated: boolean }>(
+      "/api/session/change-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ current_password, new_password }),
+      },
+      false
+    ),
 
   health: () =>
     apiRequest<{
@@ -51,11 +105,17 @@ export const api = {
     }>("/api/health"),
 
   // Onboarding & Brand Kit
-  getBrand: () => apiRequest<{ brand: BrandProfile | null }>("/api/onboarding/brand"),
-  fetchBrandFromWebsite: (website_url: string, language: string) =>
+  listBrands: () => apiRequest<{ brands: BrandProfile[] }>("/api/onboarding/brands"),
+  getBrand: (brandId = "") =>
+    apiRequest<{ brand: BrandProfile | null }>(
+      brandId
+        ? `/api/onboarding/brand?brand_id=${encodeURIComponent(brandId)}`
+        : "/api/onboarding/brand"
+    ),
+  fetchBrandFromWebsite: (website_url: string, language: string, use_ai_enrichment = false) =>
     apiRequest<{ brand: BrandProfile }>("/api/onboarding/fetch-brand", {
       method: "POST",
-      body: JSON.stringify({ website_url, language }),
+      body: JSON.stringify({ website_url, language, use_ai_enrichment }),
     }),
   suggestBrandFromName: (brand_name: string, language: string, niche_hint = "") =>
     apiRequest<{
@@ -72,10 +132,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ brand_name, language, niche_hint }),
     }),
-  saveBrand: (brand: Partial<BrandProfile> & { brand_name: string }) =>
+  saveBrand: (brand: Partial<BrandProfile> & { brand_name: string; account_id?: string }) =>
     apiRequest<{ brand: BrandProfile }>("/api/onboarding/brand", {
       method: "PUT",
       body: JSON.stringify(brand),
+    }),
+  deleteBrand: (brandId: string) =>
+    apiRequest<{ deleted: boolean }>(`/api/onboarding/brand/${brandId}`, {
+      method: "DELETE",
     }),
 
   // Instagram OAuth & Accounts
@@ -213,7 +277,11 @@ export const api = {
     if (accountId) params.set("account_id", accountId);
     const qs = params.toString();
     const query = qs ? `?${qs}` : "";
-    return apiRequest<{
+    const { upload_token } = await rawRequest<{ upload_token: string }>(
+      "/api/session/upload-token",
+      { method: "POST" }
+    );
+    return rawRequest<{
       asset_id?: string;
       url: string;
       media_type: "IMAGE" | "REELS";
@@ -226,7 +294,11 @@ export const api = {
       aspect_ratio?: number | null;
       duration_seconds?: number | null;
       warnings?: string[];
-    }>(`/api/media/upload${query}`, { method: "POST", body: form });
+    }>(`${DIRECT_BACKEND_BASE}/api/media/upload${query}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${upload_token}` },
+      body: form,
+    });
   },
 
   // AI Copilot & Batch Planner

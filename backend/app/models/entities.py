@@ -27,15 +27,42 @@ def new_id() -> str:
     return str(uuid4())
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(150), default="")
+    password_hash: Mapped[str] = mapped_column(Text, default="")
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    brands: Mapped[list["BrandProfile"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    accounts: Mapped[list["InstagramAccount"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    gbp_profiles: Mapped[list["GoogleBusinessProfile"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
 class BrandProfile(Base):
     __tablename__ = "brand_profiles"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     website_url: Mapped[str] = mapped_column(String(500), default="")
-    brand_name: Mapped[str] = mapped_column(String(200), default="My Brand")
+    brand_name: Mapped[str] = mapped_column(String(200), default="")
     niche: Mapped[str] = mapped_column(String(200), default="")
     description: Mapped[str] = mapped_column(Text, default="")
-    tone_of_voice: Mapped[str] = mapped_column(String(200), default="Authentic, engaging, value-driven")
+    tone_of_voice: Mapped[str] = mapped_column(String(200), default="")
     target_audience: Mapped[str] = mapped_column(Text, default="")
     language: Mapped[str] = mapped_column(String(50), default="English")
     logo_url: Mapped[str] = mapped_column(String(1000), default="")
@@ -47,6 +74,7 @@ class BrandProfile(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
+    user: Mapped[User | None] = relationship(back_populates="brands")
     accounts: Mapped[list["InstagramAccount"]] = relationship(
         back_populates="brand", cascade="all, delete-orphan"
     )
@@ -54,12 +82,18 @@ class BrandProfile(Base):
 
 class InstagramAccount(Base):
     __tablename__ = "instagram_accounts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "ig_user_id", name="uq_user_ig_user"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     brand_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("brand_profiles.id", ondelete="SET NULL"), nullable=True
     )
-    ig_user_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    ig_user_id: Mapped[str] = mapped_column(String(64), index=True)
     fb_page_id: Mapped[str] = mapped_column(String(64), default="")
     fb_page_name: Mapped[str] = mapped_column(String(200), default="")
     username: Mapped[str] = mapped_column(String(150), index=True)
@@ -85,6 +119,7 @@ class InstagramAccount(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
+    user: Mapped[User | None] = relationship(back_populates="accounts")
     brand: Mapped[BrandProfile | None] = relationship(back_populates="accounts")
     media_items: Mapped[list["MediaItem"]] = relationship(
         back_populates="account", cascade="all, delete-orphan"
@@ -301,6 +336,9 @@ class MediaAsset(Base):
     __tablename__ = "media_assets"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     account_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("instagram_accounts.id", ondelete="CASCADE"), nullable=True, index=True
     )
@@ -316,14 +354,20 @@ class MediaAsset(Base):
 
 class GoogleBusinessProfile(Base):
     __tablename__ = "google_business_profiles"
+    __table_args__ = (
+        UniqueConstraint("user_id", "location_name", name="uq_user_gbp_location"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     brand_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("brand_profiles.id", ondelete="SET NULL"), nullable=True
     )
     google_email: Mapped[str] = mapped_column(String(255), default="")
     gbp_account_name: Mapped[str] = mapped_column(String(160), default="")
-    location_name: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    location_name: Mapped[str] = mapped_column(String(200), index=True)
     location_id: Mapped[str] = mapped_column(String(120), index=True)
     title: Mapped[str] = mapped_column(String(255), default="")
     store_code: Mapped[str] = mapped_column(String(120), default="")
@@ -347,6 +391,7 @@ class GoogleBusinessProfile(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
+    user: Mapped[User | None] = relationship(back_populates="gbp_profiles")
     reviews: Mapped[list["GoogleBusinessReview"]] = relationship(
         back_populates="profile", cascade="all, delete-orphan"
     )

@@ -48,11 +48,11 @@ function formatHashtagBucket(bucket?: string | null): string {
 }
 
 function scoreToColor(score: number): string {
-  if (score <= 0) return "bg-white/[0.03] border-white/5";
-  if (score >= 75) return "bg-emerald-400/80 border-emerald-300/60";
-  if (score >= 55) return "bg-emerald-500/50 border-emerald-400/40";
-  if (score >= 35) return "bg-indigo-500/45 border-indigo-400/30";
-  return "bg-slate-700/50 border-white/10";
+  if (score <= 0) return "bg-slate-100 border-slate-200";
+  if (score >= 75) return "bg-emerald-500 border-emerald-600";
+  if (score >= 55) return "bg-emerald-300 border-emerald-400";
+  if (score >= 35) return "bg-indigo-200 border-indigo-300";
+  return "bg-slate-200 border-slate-300";
 }
 
 export default function DashboardPage() {
@@ -128,16 +128,16 @@ export default function DashboardPage() {
         <Navbar />
         <main className="mx-auto max-w-3xl px-4 py-20 text-center">
           <div className="glass-panel rounded-3xl p-10">
-            <Sparkles className="mx-auto h-10 w-10 text-emerald-400" />
-            <h1 className="mt-4 text-2xl font-bold text-white">
+            <Sparkles className="mx-auto h-10 w-10 text-emerald-600" />
+            <h1 className="mt-4 text-2xl font-bold text-slate-900">
               Connect your Instagram Business Account
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-slate-600">
               Once connected, we sync your real posts &amp; Reels, calculate your 7×24 Best-Time Reach Heatmap, and unlock AI Growth Audits.
             </p>
             <Link
               href="/onboarding"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
             >
               Start Onboarding →
             </Link>
@@ -168,10 +168,10 @@ export default function DashboardPage() {
         {/* Header Bar */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-slate-900">
               Instagram Analytics &amp; Reach Intelligence
             </h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600">
               {overview
                 ? `@${overview.account.username} • ${overview.account.followers_count.toLocaleString()} followers • Timezone: ${overview.account.timezone}`
                 : "Loading account metrics..."}
@@ -183,7 +183,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleSync}
               disabled={syncing || !selectedId}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               Sync IG Insights
@@ -192,7 +192,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleRunAudit}
               disabled={auditing || !selectedId}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:opacity-95 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-600/20 hover:opacity-95 disabled:opacity-50"
             >
               {auditing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -205,14 +205,14 @@ export default function DashboardPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         {loading || !overview ? (
           <div className="flex h-64 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
           </div>
         ) : (
           <>
@@ -263,11 +263,11 @@ export default function DashboardPage() {
                 return (
                   <div key={kpi.label} className="glass-panel rounded-2xl p-5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-slate-400">{kpi.label}</span>
-                      <Icon className="h-4 w-4 text-emerald-400" />
+                      <span className="text-xs font-medium text-slate-500">{kpi.label}</span>
+                      <Icon className="h-4 w-4 text-emerald-600" />
                     </div>
-                    <p className="mt-2 text-2xl font-bold text-white">{kpi.value}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{kpi.sub}</p>
+                    <p className="mt-2 text-2xl font-bold text-slate-900">{kpi.value}</p>
+                    <p className="mt-1 text-[11px] text-slate-500">{kpi.sub}</p>
                   </div>
                 );
               })}
@@ -279,23 +279,23 @@ export default function DashboardPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                        <Flame className="h-4 w-4 text-emerald-400" />
+                      <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                        <Flame className="h-4 w-4 text-emerald-600" />
                         Dynamic 7×24 Best-Time-to-Post Heatmap
                       </h2>
                       {overview.recommendations && (
-                        <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-200">
+                        <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
                           {formatConfidenceLabel(overview.recommendations.confidence_tier)} •{" "}
                           {overview.recommendations.posts_analyzed_count} posts analyzed
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600">
                       Hourly reach clock built from your real engagement (likes, comments, saves &amp; shares) and audience activity — brighter green means stronger reach.
                     </p>
                   </div>
                   {hoveredCell && (
-                    <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-200">
+                    <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
                       {hoveredCell.day_name} {String(hoveredCell.hour_of_day).padStart(2, "0")}:00 •{" "}
                       {formatSlotTypeLabel(hoveredCell.slot_type)} • Score {hoveredCell.combined_score}/100 (
                       {hoveredCell.sample_size} past posts)
@@ -317,7 +317,7 @@ export default function DashboardPage() {
                           key={dayLabel}
                           className="grid grid-cols-[44px_repeat(24,minmax(0,1fr))] items-center gap-1"
                         >
-                          <span className="text-[11px] font-medium text-slate-400">{dayLabel}</span>
+                          <span className="text-[11px] font-medium text-slate-600">{dayLabel}</span>
                           {Array.from({ length: 24 }, (_, hour) => {
                             const cell = overview.heatmap.find(
                               (c) => c.day_of_week === dow && c.hour_of_day === hour
@@ -341,8 +341,8 @@ export default function DashboardPage() {
 
               {/* Recommended Weekly Schedule + Avoid Windows */}
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Clock className="h-4 w-4 text-indigo-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Clock className="h-4 w-4 text-indigo-600" />
                   Recommended Weekly Schedule
                 </h2>
                 <div className="mt-3 space-y-2.5">
@@ -350,37 +350,37 @@ export default function DashboardPage() {
                     overview.recommendations!.weekly_schedule.map((slot, idx) => (
                       <div
                         key={slot.datetime_utc}
-                        className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5"
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-white">
+                          <p className="text-xs font-semibold text-slate-900">
                             #{idx + 1} {slot.local_display}
                           </p>
                           <span
                             className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
                               slot.slot_type === "proven"
-                                ? "bg-emerald-500/20 text-emerald-300"
+                                ? "bg-emerald-100 text-emerald-800"
                                 : slot.slot_type === "benchmark"
-                                  ? "bg-indigo-500/20 text-indigo-300"
-                                  : "bg-amber-500/20 text-amber-300"
+                                  ? "bg-indigo-100 text-indigo-800"
+                                  : "bg-amber-100 text-amber-800"
                             }`}
                           >
                             {formatSlotTypeLabel(slot.slot_type)}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-slate-400">{slot.reason}</p>
+                        <p className="mt-1 text-[11px] text-slate-600">{slot.reason}</p>
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-500">
                       No historical post insights synced yet. Click &ldquo;Sync IG Insights&rdquo; to calibrate.
                     </p>
                   )}
                 </div>
 
                 {overview.recommendations && overview.recommendations.avoid_windows.length > 0 && (
-                  <div className="mt-4 border-t border-white/10 pt-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
+                  <div className="mt-4 border-t border-slate-200 pt-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700">
                       Windows to Avoid
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -388,7 +388,7 @@ export default function DashboardPage() {
                         <span
                           key={w.label}
                           title={w.reason}
-                          className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-200"
+                          className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700"
                         >
                           {w.label} ({w.lift_vs_baseline >= 0 ? "+" : ""}
                           {w.lift_vs_baseline}%)
@@ -403,12 +403,12 @@ export default function DashboardPage() {
             {/* Reach Timeline & Format Breakdown */}
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <BarChart3 className="h-4 w-4 text-emerald-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <BarChart3 className="h-4 w-4 text-emerald-600" />
                   Recent Post Reach Trend
                 </h2>
                 {overview.timeline.length === 0 ? (
-                  <p className="mt-6 text-xs text-slate-400">No post history synced yet.</p>
+                  <p className="mt-6 text-xs text-slate-500">No post history synced yet.</p>
                 ) : (
                   <div className="mt-5 flex h-44 items-end gap-2">
                     {overview.timeline.map((pt, i) => {
@@ -421,11 +421,11 @@ export default function DashboardPage() {
                           <div className="flex w-full flex-1 items-end">
                             <div
                               style={{ height: `${heightPct}%` }}
-                              className="w-full rounded-t-md bg-gradient-to-t from-indigo-500/75 to-emerald-400/90 transition group-hover:brightness-125"
+                              className="w-full rounded-t-md bg-gradient-to-t from-indigo-600 to-emerald-500 transition group-hover:brightness-110"
                               title={`${pt.date} (${pt.media_type}): ${pt.reach.toLocaleString()} reach • ${pt.engagement_rate}% ER`}
                             />
                           </div>
-                          <span className="text-[9px] text-slate-400">
+                          <span className="text-[9px] text-slate-500">
                             {overview.timeline.length <= 14 ? pt.reach : ""}
                           </span>
                         </div>
@@ -436,21 +436,21 @@ export default function DashboardPage() {
               </div>
 
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Hash className="h-4 w-4 text-indigo-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Hash className="h-4 w-4 text-indigo-600" />
                   Format Performance &amp; Top Hashtags
                 </h2>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   {overview.format_breakdown.map((fmt) => (
                     <div
                       key={fmt.format}
-                      className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                     >
-                      <p className="text-[11px] font-semibold text-emerald-300">{fmt.format}</p>
-                      <p className="mt-1 text-lg font-bold text-white">
+                      <p className="text-[11px] font-semibold text-emerald-700">{fmt.format}</p>
+                      <p className="mt-1 text-lg font-bold text-slate-900">
                         {fmt.avg_reach.toLocaleString()}
                       </p>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] text-slate-500">
                         avg reach • {fmt.avg_engagement_rate}% ER ({fmt.count} posts)
                       </p>
                     </div>
@@ -462,7 +462,7 @@ export default function DashboardPage() {
                     {overview.hashtag_leaderboard.slice(0, 10).map((tag) => (
                       <span
                         key={tag.hashtag}
-                        className="rounded-lg border border-indigo-400/20 bg-indigo-500/10 px-2.5 py-1 text-[11px] text-indigo-200"
+                        className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700"
                       >
                         {tag.hashtag} • {tag.avg_reach.toLocaleString()} reach
                       </span>
@@ -475,36 +475,36 @@ export default function DashboardPage() {
             {/* Content DNA + Discovery & Profile Funnel */}
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
                   Content DNA (What Works Best For You)
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Real patterns learned from your past captions, hooks &amp; hashtag counts.
                 </p>
                 {overview.content_dna?.has_data ? (
                   <div className="mt-4 space-y-3">
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                      <p className="text-[11px] text-slate-400">Best Performing Caption Length</p>
-                      <p className="mt-1 text-sm font-semibold text-emerald-300">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <p className="text-[11px] text-slate-500">Best Performing Caption Length</p>
+                      <p className="mt-1 text-sm font-semibold text-emerald-700">
                         {formatCaptionBucket(overview.content_dna.best_caption_length_bucket)}
                       </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                        <p className="text-[11px] text-slate-400">Hook Style Comparison</p>
-                        <p className="mt-1 text-xs text-slate-200">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] text-slate-500">Hook Style Comparison</p>
+                        <p className="mt-1 text-xs text-slate-700">
                           Question Hooks (?):{" "}
-                          <strong className="text-white">
+                          <strong className="text-slate-900">
                             {overview.content_dna.question_hook_avg_reach !== null &&
                             overview.content_dna.question_hook_avg_reach !== undefined
                               ? `${overview.content_dna.question_hook_avg_reach} avg reach`
                               : "Not tested yet"}
                           </strong>
                         </p>
-                        <p className="mt-1 text-xs text-slate-200">
+                        <p className="mt-1 text-xs text-slate-700">
                           Direct Statements:{" "}
-                          <strong className="text-white">
+                          <strong className="text-slate-900">
                             {overview.content_dna.statement_hook_avg_reach !== null &&
                             overview.content_dna.statement_hook_avg_reach !== undefined
                               ? `${overview.content_dna.statement_hook_avg_reach} avg reach`
@@ -512,81 +512,81 @@ export default function DashboardPage() {
                           </strong>
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                        <p className="text-[11px] text-slate-400">Hashtag Sweet Spot</p>
-                        <p className="mt-1 text-sm font-semibold text-indigo-300">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] text-slate-500">Hashtag Sweet Spot</p>
+                        <p className="mt-1 text-sm font-semibold text-indigo-700">
                           {formatHashtagBucket(overview.content_dna.best_hashtag_count_bucket)}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 text-[11px] text-slate-500">
                           Drives your strongest historical reach
                         </p>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-4 text-xs text-slate-400">
+                  <p className="mt-4 text-xs text-slate-500">
                     Sync your Instagram posts to unlock your Caption &amp; Hook DNA.
                   </p>
                 )}
               </div>
 
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <TrendingUp className="h-4 w-4 text-indigo-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <TrendingUp className="h-4 w-4 text-indigo-600" />
                   Discovery, Virality &amp; Profile Funnel
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-600">
                   How far your content reaches beyond followers &amp; converts to profile visits.
                 </p>
                 {overview.discovery_metrics ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
-                      <p className="text-[11px] text-slate-400">Non-Follower Discovery</p>
-                      <p className="mt-1 text-xl font-bold text-emerald-300">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+                      <p className="text-[11px] text-emerald-700">Non-Follower Discovery</p>
+                      <p className="mt-1 text-xl font-bold text-emerald-800">
                         {overview.discovery_metrics.discovery_multiplier}x
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-emerald-700/80">
                         Average reach compared to your follower count
                       </p>
                     </div>
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                      <p className="text-[11px] text-slate-400">Save vs Share Quality</p>
-                      <p className="mt-1 text-sm font-bold text-white">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <p className="text-[11px] text-slate-500">Save vs Share Quality</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">
                         {overview.discovery_metrics.save_rate_pct}% saves •{" "}
                         {overview.discovery_metrics.share_rate_pct}% shares
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         Saves = value • Shares = word-of-mouth virality
                       </p>
                     </div>
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
-                      <p className="text-[11px] text-slate-400">30-Day Posting Consistency</p>
-                      <p className="mt-1 text-sm font-bold text-white">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <p className="text-[11px] text-slate-500">30-Day Posting Consistency</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">
                         {overview.discovery_metrics.actual_posts_per_week} / wk{" "}
-                        <span className="text-xs font-normal text-slate-400">
+                        <span className="text-xs font-normal text-slate-500">
                           (Goal: {overview.discovery_metrics.goal_posts_per_week}/wk)
                         </span>
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {overview.discovery_metrics.posts_last_30d} posts in last 30 days
                         {overview.discovery_metrics.days_since_last_post !== null
                           ? ` • Last post ${overview.discovery_metrics.days_since_last_post}d ago`
                           : ""}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-indigo-400/20 bg-indigo-500/5 p-3.5">
-                      <p className="text-[11px] text-slate-400">Daily Profile Funnel</p>
-                      <p className="mt-1 text-sm font-bold text-indigo-200">
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5">
+                      <p className="text-[11px] text-indigo-700">Daily Profile Funnel</p>
+                      <p className="mt-1 text-sm font-bold text-indigo-900">
                         {overview.profile_funnel?.profile_views_day || 0} profile visits
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-indigo-700/80">
                         From {overview.profile_funnel?.reach_day || 0} daily reach (
                         {overview.profile_funnel?.profile_visit_rate_pct || 0}% visit rate)
                       </p>
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-4 text-xs text-slate-400">Sync insights to view discovery metrics.</p>
+                  <p className="mt-4 text-xs text-slate-500">Sync insights to view discovery metrics.</p>
                 )}
               </div>
             </section>
@@ -594,11 +594,11 @@ export default function DashboardPage() {
             {/* Top Winners vs Needs Improvement + Active Story Analytics */}
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Activity className="h-4 w-4 text-emerald-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Activity className="h-4 w-4 text-emerald-600" />
                   Top Winners vs Needs Improvement
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Ranked fairly against each format&apos;s own average (Reels vs Carousels vs Photos).
                 </p>
                 {overview.top_posts.length > 0 ? (
@@ -606,22 +606,22 @@ export default function DashboardPage() {
                     {overview.top_posts.slice(0, 3).map((post) => (
                       <div
                         key={post.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                               WINNER {post.format_multiplier ? `• ${post.format_multiplier}x avg` : ""}
                             </span>
-                            <span className="text-[10px] text-slate-400">{post.media_type}</span>
+                            <span className="text-[10px] text-slate-500">{post.media_type}</span>
                           </div>
-                          <p className="mt-1 truncate text-xs text-slate-200">
+                          <p className="mt-1 truncate text-xs text-slate-800">
                             {post.caption || "Instagram post"}
                           </p>
                         </div>
                         <div className="text-right text-xs">
-                          <p className="font-bold text-white">{post.reach.toLocaleString()} reach</p>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="font-bold text-slate-900">{post.reach.toLocaleString()} reach</p>
+                          <p className="text-[10px] text-slate-500">
                             {post.likes} likes • {post.saves} saves
                           </p>
                         </div>
@@ -630,59 +630,59 @@ export default function DashboardPage() {
                     {(overview.bottom_posts || []).slice(0, 2).map((post) => (
                       <div
                         key={post.ig_media_id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
                               IMPROVE {post.format_multiplier ? `• ${post.format_multiplier}x avg` : ""}
                             </span>
-                            <span className="text-[10px] text-slate-400">{post.media_type}</span>
+                            <span className="text-[10px] text-slate-500">{post.media_type}</span>
                           </div>
-                          <p className="mt-1 truncate text-xs text-slate-200">
+                          <p className="mt-1 truncate text-xs text-slate-800">
                             {post.caption || "Instagram post"}
                           </p>
                         </div>
                         <div className="text-right text-xs">
-                          <p className="font-bold text-white">{post.reach.toLocaleString()} reach</p>
-                          <p className="text-[10px] text-slate-400">{post.engagement_rate}% ER</p>
+                          <p className="font-bold text-slate-900">{post.reach.toLocaleString()} reach</p>
+                          <p className="text-[10px] text-slate-500">{post.engagement_rate}% ER</p>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-4 text-xs text-slate-400">
+                  <p className="mt-4 text-xs text-slate-500">
                     Sync posts to compare your winners vs underperformers.
                   </p>
                 )}
               </div>
 
               <div className="glass-panel rounded-2xl p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Eye className="h-4 w-4 text-pink-400" />
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Eye className="h-4 w-4 text-pink-600" />
                   Story Performance (24h Capture)
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Live Stories expire in 24h on Instagram — Sync captures reach, replies &amp; completion rate.
                 </p>
                 {overview.story_analytics && overview.story_analytics.stories_tracked > 0 ? (
                   <div className="mt-4 space-y-3">
                     <div className="grid grid-cols-3 gap-2.5">
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[10px] text-slate-400">Avg Story Reach</p>
-                        <p className="mt-1 text-base font-bold text-white">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-[10px] text-slate-500">Avg Story Reach</p>
+                        <p className="mt-1 text-base font-bold text-slate-900">
                           {overview.story_analytics.avg_story_reach}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[10px] text-slate-400">Completion Rate</p>
-                        <p className="mt-1 text-base font-bold text-emerald-300">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-[10px] text-slate-500">Completion Rate</p>
+                        <p className="mt-1 text-base font-bold text-emerald-700">
                           {overview.story_analytics.avg_completion_rate_pct}%
                         </p>
                       </div>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <p className="text-[10px] text-slate-400">Total Replies</p>
-                        <p className="mt-1 text-base font-bold text-indigo-300">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-[10px] text-slate-500">Total Replies</p>
+                        <p className="mt-1 text-base font-bold text-indigo-700">
                           {overview.story_analytics.total_story_replies}
                         </p>
                       </div>
@@ -691,12 +691,12 @@ export default function DashboardPage() {
                       {overview.story_analytics.recent_stories.slice(0, 3).map((st) => (
                         <div
                           key={st.ig_media_id}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
                         >
-                          <span className="font-medium text-slate-200">
+                          <span className="font-medium text-slate-800">
                             {st.media_type} Story • {new Date(st.published_at).toLocaleDateString()}
                           </span>
-                          <span className="text-slate-300">
+                          <span className="text-slate-600">
                             {st.reach} reach • {st.completion_rate}% watched • {st.replies} replies
                           </span>
                         </div>
@@ -704,9 +704,9 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-4 rounded-xl border border-white/10 bg-black/25 p-4 text-xs text-slate-400">
+                  <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
                     No active 24h Stories synced yet. Publish a Story from Smart Planner and click{" "}
-                    <strong className="text-white">Sync IG Insights</strong> within 24 hours to capture its reach, replies &amp; completion rate!
+                    <strong className="text-slate-900">Sync IG Insights</strong> within 24 hours to capture its reach, replies &amp; completion rate!
                   </p>
                 )}
               </div>
@@ -714,26 +714,26 @@ export default function DashboardPage() {
 
             {/* AI Account Audit */}
             {overview.ai_audit && (
-              <section className="glass-panel rounded-2xl border-emerald-500/20 p-6">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+              <section className="glass-panel rounded-2xl border-emerald-200 p-6">
+                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
                   <Sparkles className="h-4 w-4" />
                   <span>AI Account Growth Audit</span>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
                   {overview.ai_audit.summary}
                 </p>
                 {(overview.ai_audit.winning_format || overview.ai_audit.best_posting_strategy) && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {overview.ai_audit.winning_format && (
-                      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
-                        <span className="font-semibold text-emerald-300">Winning Format: </span>
-                        <span className="text-slate-200">{overview.ai_audit.winning_format}</span>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs">
+                        <span className="font-semibold text-emerald-800">Winning Format: </span>
+                        <span className="text-slate-700">{overview.ai_audit.winning_format}</span>
                       </div>
                     )}
                     {overview.ai_audit.best_posting_strategy && (
-                      <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-3.5 py-2.5 text-xs">
-                        <span className="font-semibold text-indigo-300">Posting Strategy: </span>
-                        <span className="text-slate-200">
+                      <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs">
+                        <span className="font-semibold text-indigo-800">Posting Strategy: </span>
+                        <span className="text-slate-700">
                           {overview.ai_audit.best_posting_strategy}
                         </span>
                       </div>
@@ -741,25 +741,25 @@ export default function DashboardPage() {
                   </div>
                 )}
                 <div className="mt-4 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <h3 className="text-xs font-semibold text-emerald-300">Top Strengths</h3>
-                    <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <h3 className="text-xs font-semibold text-emerald-700">Top Strengths</h3>
+                    <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
                       {overview.ai_audit.top_strengths.map((s) => (
                         <li key={s}>• {s}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <h3 className="text-xs font-semibold text-amber-300">Missed Opportunities</h3>
-                    <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <h3 className="text-xs font-semibold text-amber-700">Missed Opportunities</h3>
+                    <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
                       {overview.ai_audit.missed_opportunities.map((s) => (
                         <li key={s}>• {s}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                    <h3 className="text-xs font-semibold text-indigo-300">7-Day Action Plan</h3>
-                    <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <h3 className="text-xs font-semibold text-indigo-700">7-Day Action Plan</h3>
+                    <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
                       {overview.ai_audit.next_7_days_action_plan.map((s) => (
                         <li key={s}>• {s}</li>
                       ))}

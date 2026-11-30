@@ -359,23 +359,38 @@ async def test_gbp_routes_smoke(db_session_factory) -> None:
 
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            reg = await client.post(
+                "/api/users/register",
+                json={"email": "gbpowner@example.com", "password": "Password123!", "full_name": "GBP"},
+            )
+            assert reg.status_code == 201
+            gbp_user_id = reg.json()["user"]["id"]
+            headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+            async with db_session_factory() as db:
+                row = await db.get(GoogleBusinessProfile, prof_id)
+                assert row is not None
+                row.user_id = gbp_user_id
+                await db.commit()
+
             h = await client.get("/api/health")
             assert h.status_code == 200
             assert "google_business_configured" in h.json()
 
-            lst = await client.get("/api/google-business/profiles")
+            lst = await client.get("/api/google-business/profiles", headers=headers)
             assert lst.status_code == 200
             assert lst.json()["profiles"][0]["title"] == "Smoke Bakery"
 
             patch_res = await client.patch(
                 f"/api/google-business/{prof_id}/settings",
+                headers=headers,
                 json={"auto_reply_enabled": True, "auto_reply_min_stars": 3},
             )
             assert patch_res.status_code == 200
             assert patch_res.json()["auto_reply_enabled"] is True
             assert patch_res.json()["auto_reply_min_stars"] == 3
 
-            ov_res = await client.get(f"/api/google-business/{prof_id}/overview")
+            ov_res = await client.get(f"/api/google-business/{prof_id}/overview", headers=headers)
             assert ov_res.status_code == 200
             assert ov_res.json()["profile"]["id"] == prof_id
     finally:

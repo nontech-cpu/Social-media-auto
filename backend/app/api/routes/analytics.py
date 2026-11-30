@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from google.genai.errors import APIError as GeminiAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user, get_owned_account
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import get_token_cipher
-from app.models.entities import BrandProfile, InstagramAccount
+from app.models.entities import BrandProfile, InstagramAccount, User
 from app.services.ai_copilot import AICopilotService
 from app.services.analytics_engine import (
     build_analytics_overview,
@@ -22,18 +23,13 @@ from app.services.recommendation_engine import (
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
 
-async def _get_account_or_404(db: AsyncSession, account_id: str) -> InstagramAccount:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
-    return account
-
-
 @router.post("/{account_id}/sync")
 async def sync_instagram_account(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await _get_account_or_404(db, account_id)
+    account = await get_owned_account(db, account_id, current_user)
     client = MetaGraphClient()
     cipher = get_token_cipher()
     try:
@@ -45,9 +41,11 @@ async def sync_instagram_account(
 
 @router.get("/{account_id}/overview")
 async def get_analytics_overview(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await _get_account_or_404(db, account_id)
+    account = await get_owned_account(db, account_id, current_user)
     return await build_analytics_overview(db, account)
 
 
@@ -55,9 +53,10 @@ async def get_analytics_overview(
 async def get_best_time_recommendations(
     account_id: str,
     content_format: str | None = None,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await _get_account_or_404(db, account_id)
+    account = await get_owned_account(db, account_id, current_user)
     brand = await db.get(BrandProfile, account.brand_id) if account.brand_id else None
     rec = await build_account_recommendations(
         db, account, brand, content_format_filter=content_format
@@ -67,9 +66,11 @@ async def get_best_time_recommendations(
 
 @router.post("/{account_id}/audit")
 async def generate_account_audit(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await _get_account_or_404(db, account_id)
+    account = await get_owned_account(db, account_id, current_user)
     brand = await db.get(BrandProfile, account.brand_id) if account.brand_id else None
     settings = get_settings()
     try:

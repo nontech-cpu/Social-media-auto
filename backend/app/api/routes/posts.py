@@ -8,10 +8,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import (
+    get_current_upload_user,
+    get_current_user,
+    get_owned_account,
+    get_owned_post,
+)
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import get_token_cipher
-from app.models.entities import BrandProfile, InstagramAccount, MediaAsset, ScheduledPost
+from app.models.entities import BrandProfile, InstagramAccount, MediaAsset, ScheduledPost, User
 from app.services.media_storage import MediaStorageService
 from app.services.meta_client import MetaGraphClient
 from app.services.queue_planner import recommend_slots_for_batch
@@ -82,8 +88,14 @@ async def upload_media_file(
     file: UploadFile = File(...),
     target_format: Literal["", "IMAGE", "REELS", "CAROUSEL", "STORIES"] = Query(default=""),
     account_id: str = Query(default=""),
+    current_user: User = Depends(get_current_upload_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    resolved_account_id = None
+    if account_id.strip():
+        acct = await get_owned_account(db, account_id.strip(), current_user)
+        resolved_account_id = acct.id
+
     data = await file.read()
     service = MediaStorageService(get_settings())
     try:
@@ -104,13 +116,9 @@ async def upload_media_file(
         if "." in clean_name
         else (".mp4" if uploaded.media_type == "REELS" else ".jpg")
     )
-    resolved_account_id = None
-    if account_id.strip():
-        acct = await db.get(InstagramAccount, account_id.strip())
-        if acct is not None:
-            resolved_account_id = acct.id
 
     asset = MediaAsset(
+        user_id=current_user.id,
         account_id=resolved_account_id,
         url=uploaded.url,
         media_type=uploaded.media_type,
@@ -141,11 +149,11 @@ async def upload_media_file(
 
 @router.get("/posts/{account_id}")
 async def list_scheduled_posts(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    await get_owned_account(db, account_id, current_user)
 
     rows = (
         await db.execute(
@@ -159,12 +167,12 @@ async def list_scheduled_posts(
 
 @router.get("/posts/{account_id}/activity")
 async def list_publish_activity(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Return recent PUBLISHED and FAILED post events for live UI & notification bell alerts."""
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    account = await get_owned_account(db, account_id, current_user)
 
     rows = (
         await db.execute(
@@ -201,11 +209,10 @@ async def list_publish_activity(
 async def schedule_posts(
     account_id: str,
     body: ScheduleBatchRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    account = await get_owned_account(db, account_id, current_user)
     brand = await db.get(BrandProfile, account.brand_id) if account.brand_id else None
 
     missing_indices = [idx for idx, item in enumerate(body.posts) if item.scheduled_for is None]
@@ -261,11 +268,10 @@ async def schedule_posts(
 async def publish_post_immediately(
     account_id: str,
     body: CreateScheduledPostInput,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    account = await get_owned_account(db, account_id, current_user)
 
     post = ScheduledPost(
         account_id=account.id,
@@ -300,11 +306,10 @@ async def publish_post_immediately(
 async def update_scheduled_post(
     post_id: str,
     body: UpdateScheduledPostRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    post = await db.get(ScheduledPost, post_id)
-    if post is None:
-        raise HTTPException(status_code=404, detail="Scheduled post not found.")
+    post, _account = await get_owned_post(db, post_id, current_user)
     if post.status == "PUBLISHED":
         raise HTTPException(status_code=400, detail="Published posts cannot be modified.")
 
@@ -333,11 +338,11 @@ async def update_scheduled_post(
 
 @router.delete("/posts/item/{post_id}")
 async def delete_scheduled_post(
-    post_id: str, db: AsyncSession = Depends(get_db)
+    post_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    post = await db.get(ScheduledPost, post_id)
-    if post is None:
-        raise HTTPException(status_code=404, detail="Scheduled post not found.")
+    post, _account = await get_owned_post(db, post_id, current_user)
     await db.delete(post)
     await db.commit()
     return {"deleted": True, "id": post_id}

@@ -101,3 +101,100 @@ def verify_meta_signed_request(signed_request: str, app_secret: str) -> dict:
     if not hmac.compare_digest(sig, expected):
         raise ValueError("Invalid Meta signed_request signature.")
     return json.loads(base64.urlsafe_b64decode(payload_padded).decode("utf-8"))
+
+
+def hash_password(password: str) -> str:
+    """Hash a user password with per-user random salt using scrypt."""
+    if not password or len(password) < 6:
+        raise ValueError("Password must be at least 6 characters long.")
+    salt = secrets.token_bytes(16)
+    derived = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=16384,
+        r=8,
+        p=1,
+        dklen=32,
+    )
+    salt_b64 = base64.urlsafe_b64encode(salt).decode("utf-8")
+    hash_b64 = base64.urlsafe_b64encode(derived).decode("utf-8")
+    return f"scrypt$16384$8$1${salt_b64}${hash_b64}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Verify a password against a stored scrypt hash in constant time."""
+    if not password or not stored_hash or not stored_hash.startswith("scrypt$"):
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 6:
+        return False
+    _, n_str, r_str, p_str, salt_b64, hash_b64 = parts
+    try:
+        n_val, r_val, p_val = int(n_str), int(r_str), int(p_str)
+        salt = base64.urlsafe_b64decode(salt_b64.encode("utf-8"))
+        expected = base64.urlsafe_b64decode(hash_b64.encode("utf-8"))
+    except Exception:
+        return False
+
+    derived = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=salt,
+        n=n_val,
+        r=r_val,
+        p=p_val,
+        dklen=len(expected),
+    )
+    return hmac.compare_digest(derived, expected)
+
+
+def create_session_token(
+    user_id: str,
+    email: str,
+    *,
+    ttl_seconds: int = 7 * 86400,
+    scope: str = "session",
+    secret: str | None = None,
+) -> str:
+    """Create an HMAC-SHA256 signed user session or scoped upload token."""
+    key = (secret or get_settings().app_secret_key).encode("utf-8")
+    now = int(time.time())
+    body = {
+        "sub": user_id,
+        "email": email,
+        "typ": scope,
+        "iat": now,
+        "exp": now + ttl_seconds,
+        "jti": secrets.token_urlsafe(8),
+    }
+    raw_json = json.dumps(body, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    encoded_body = base64.urlsafe_b64encode(raw_json).decode("utf-8").rstrip("=")
+    sig = hmac.new(key, encoded_body.encode("utf-8"), hashlib.sha256).digest()
+    encoded_sig = base64.urlsafe_b64encode(sig).decode("utf-8").rstrip("=")
+    return f"{encoded_body}.{encoded_sig}"
+
+
+def verify_session_token(
+    token: str,
+    *,
+    expected_scopes: tuple[str, ...] = ("session",),
+    secret: str | None = None,
+) -> dict:
+    """Verify and decode a signed user session token."""
+    if not token or "." not in token:
+        raise ValueError("Invalid session token.")
+    encoded_body, encoded_sig = token.split(".", 1)
+    key = (secret or get_settings().app_secret_key).encode("utf-8")
+    expected_sig = hmac.new(key, encoded_body.encode("utf-8"), hashlib.sha256).digest()
+    expected_b64 = base64.urlsafe_b64encode(expected_sig).decode("utf-8").rstrip("=")
+    if not hmac.compare_digest(encoded_sig, expected_b64):
+        raise ValueError("Invalid session signature.")
+
+    padded = encoded_body + "=" * (-len(encoded_body) % 4)
+    decoded = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+    if decoded.get("typ") not in expected_scopes:
+        raise ValueError("Invalid token scope.")
+    if int(time.time()) > int(decoded.get("exp", 0)):
+        raise ValueError("Session token expired.")
+    if not decoded.get("sub"):
+        raise ValueError("Missing session subject.")
+    return decoded

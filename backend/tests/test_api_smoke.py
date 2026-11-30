@@ -30,8 +30,25 @@ async def test_health_and_brand_routes_smoke(db_session_factory) -> None:
             health_head = await client.head("/api/health")
             assert health_head.status_code == 200
 
+            # Unauthenticated access to private workspace routes must fail with 401
+            unauth = await client.get("/api/onboarding/brand")
+            assert unauth.status_code == 401
+
+            reg = await client.post(
+                "/api/users/register",
+                json={
+                    "email": "smoke@example.com",
+                    "password": "StrongPassword123!",
+                    "full_name": "Smoke Owner",
+                },
+            )
+            assert reg.status_code == 201
+            owner_id = reg.json()["user"]["id"]
+            headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
             save_res = await client.put(
                 "/api/onboarding/brand",
+                headers=headers,
                 json={
                     "brand_name": "ShapeBytes AI",
                     "niche": "AI SaaS Tools",
@@ -41,7 +58,7 @@ async def test_health_and_brand_routes_smoke(db_session_factory) -> None:
             assert save_res.status_code == 200
             assert save_res.json()["brand"]["brand_name"] == "ShapeBytes AI"
 
-            get_res = await client.get("/api/onboarding/brand")
+            get_res = await client.get("/api/onboarding/brand", headers=headers)
             assert get_res.status_code == 200
             assert get_res.json()["brand"]["niche"] == "AI SaaS Tools"
 
@@ -67,6 +84,7 @@ async def test_health_and_brand_routes_smoke(db_session_factory) -> None:
                 get_settings().gemini_api_key = "test-key"
                 sugg_res = await client.post(
                     "/api/onboarding/suggest-brand",
+                    headers=headers,
                     json={"brand_name": "apple", "language": "English"},
                 )
                 get_settings().gemini_api_key = prev_key
@@ -80,6 +98,7 @@ async def test_health_and_brand_routes_smoke(db_session_factory) -> None:
 
             async with db_session_factory() as db:
                 acc = InstagramAccount(
+                    user_id=owner_id,
                     ig_user_id="ig_act_1",
                     username="act_tester",
                     timezone="UTC",
@@ -115,14 +134,14 @@ async def test_health_and_brand_routes_smoke(db_session_factory) -> None:
                 await db.commit()
                 acc_id = acc.id
 
-            act_res = await client.get(f"/api/posts/{acc_id}/activity")
+            act_res = await client.get(f"/api/posts/{acc_id}/activity", headers=headers)
             assert act_res.status_code == 200
             events = act_res.json()["events"]
             assert len(events) == 1
             assert events[0]["status"] == "PUBLISHED"
             assert events[0]["media_type"] == "STORIES"
 
-            usage_res = await client.get(f"/api/ai/{acc_id}/usage")
+            usage_res = await client.get(f"/api/ai/{acc_id}/usage", headers=headers)
             assert usage_res.status_code == 200
             usage_json = usage_res.json()
             assert usage_json["request_count"] == 1

@@ -7,13 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from google.genai.errors import APIError as GeminiAPIError
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user, get_owned_gbp_profile
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import create_signed_state, get_token_cipher, verify_signed_state
-from app.models.entities import BrandProfile, GoogleBusinessProfile, GoogleBusinessReview
+from app.models.entities import BrandProfile, GoogleBusinessProfile, GoogleBusinessReview, User
 from app.services.ai_copilot import AICopilotService
 from app.services.google_business_client import GoogleBusinessAPIError, GoogleBusinessClient
 from app.services.google_business_service import (
@@ -44,21 +45,17 @@ class GBPChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2500)
 
 
-async def _get_profile_or_404(db: AsyncSession, profile_id: str) -> GoogleBusinessProfile:
-    profile = await db.get(GoogleBusinessProfile, profile_id)
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Google Business Profile not found.")
-    return profile
-
-
 @router.get("/api/auth/google-business/url")
 async def get_google_business_oauth_url(
     brand_id: str = Query(default=""),
     timezone_name: str = Query(default="UTC"),
+    current_user: User = Depends(get_current_user),
 ) -> dict:
     settings = get_settings()
     client = GoogleBusinessClient(settings)
-    state = create_signed_state({"brand_id": brand_id, "timezone": timezone_name})
+    state = create_signed_state(
+        {"user_id": current_user.id, "brand_id": brand_id, "timezone": timezone_name}
+    )
     try:
         oauth_url = client.build_oauth_url(state)
     except GoogleBusinessAPIError as exc:
@@ -131,9 +128,15 @@ async def google_business_oauth_callback(
             raise HTTPException(status_code=404, detail=msg)
         return RedirectResponse(f"{frontend_base}/onboarding?{urlencode({'gbp_error': msg})}")
 
+    user_id = str(state_data.get("user_id") or "").strip()
+    if not user_id or (await db.get(User, user_id)) is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired user context in OAuth state.")
+
     brand_id = state_data.get("brand_id") or None
-    if brand_id and (await db.get(BrandProfile, brand_id)) is None:
-        brand_id = None
+    if brand_id:
+        brand_row = await db.get(BrandProfile, brand_id)
+        if brand_row is None or brand_row.user_id != user_id:
+            brand_id = None
     tz_name = state_data.get("timezone") or "UTC"
     google_email = str(userinfo.get("email") or "")
 
@@ -143,13 +146,15 @@ async def google_business_oauth_callback(
         existing = (
             await db.execute(
                 select(GoogleBusinessProfile).where(
-                    GoogleBusinessProfile.location_name == loc_name
+                    GoogleBusinessProfile.user_id == user_id,
+                    GoogleBusinessProfile.location_name == loc_name,
                 )
             )
         ).scalar_one_or_none()
 
         if existing is None:
             existing = GoogleBusinessProfile(
+                user_id=user_id,
                 location_name=loc_name,
                 location_id=item["location_id"],
                 timezone=tz_name,
@@ -198,11 +203,17 @@ async def google_business_oauth_callback(
 
 
 @router.get("/api/google-business/profiles")
-async def list_google_business_profiles(db: AsyncSession = Depends(get_db)) -> dict:
+async def list_google_business_profiles(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
     rows = (
         await db.execute(
             select(GoogleBusinessProfile)
-            .where(GoogleBusinessProfile.is_active.is_(True))
+            .where(
+                GoogleBusinessProfile.user_id == current_user.id,
+                GoogleBusinessProfile.is_active.is_(True),
+            )
             .order_by(GoogleBusinessProfile.created_at.desc())
         )
     ).scalars().all()
@@ -237,9 +248,10 @@ async def list_google_business_profiles(db: AsyncSession = Depends(get_db)) -> d
 async def update_gbp_settings(
     profile_id: str,
     body: GBPSettingsPatchRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     if body.auto_reply_enabled is not None:
         profile.auto_reply_enabled = body.auto_reply_enabled
     if body.auto_reply_min_stars is not None:
@@ -257,21 +269,23 @@ async def update_gbp_settings(
 
 @router.delete("/api/google-business/{profile_id}")
 async def disconnect_google_business_profile(
-    profile_id: str, db: AsyncSession = Depends(get_db)
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    await _get_profile_or_404(db, profile_id)
-    await db.execute(
-        delete(GoogleBusinessProfile).where(GoogleBusinessProfile.id == profile_id)
-    )
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
+    await db.delete(profile)
     await db.commit()
     return {"deleted": True, "id": profile_id}
 
 
 @router.post("/api/google-business/{profile_id}/sync")
 async def sync_google_business_profile(
-    profile_id: str, db: AsyncSession = Depends(get_db)
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     settings = get_settings()
     client = GoogleBusinessClient(settings)
     cipher = get_token_cipher()
@@ -286,9 +300,11 @@ async def sync_google_business_profile(
 
 @router.get("/api/google-business/{profile_id}/overview")
 async def get_google_business_overview(
-    profile_id: str, db: AsyncSession = Depends(get_db)
+    profile_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     return await build_gbp_overview(db, profile)
 
 
@@ -297,9 +313,10 @@ async def draft_gbp_review_reply(
     profile_id: str,
     review_id: str,
     body: DraftReviewReplyRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     review = (
         await db.execute(
             select(GoogleBusinessReview).where(
@@ -339,9 +356,10 @@ async def publish_gbp_review_reply(
     profile_id: str,
     review_id: str,
     body: PublishReviewReplyRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     review = (
         await db.execute(
             select(GoogleBusinessReview).where(
@@ -380,9 +398,10 @@ async def publish_gbp_review_reply(
 async def chat_google_business_copilot(
     profile_id: str,
     body: GBPChatRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    profile = await _get_profile_or_404(db, profile_id)
+    profile = await get_owned_gbp_profile(db, profile_id, current_user)
     brand = await db.get(BrandProfile, profile.brand_id) if profile.brand_id else None
     settings = get_settings()
     try:

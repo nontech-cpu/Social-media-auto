@@ -1,3 +1,10 @@
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+  created_at?: string | null;
+}
+
 export interface BrandProfile {
   id: string;
   website_url: string;

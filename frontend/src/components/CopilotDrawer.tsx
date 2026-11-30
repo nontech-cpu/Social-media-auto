@@ -253,15 +253,15 @@ export function CopilotDrawer({
   }
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-white/10 bg-[#0b0f18]/95 shadow-2xl backdrop-blur-xl">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-2xl">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400/30 to-indigo-500/30 text-emerald-300">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-100 to-indigo-100 text-emerald-700">
             <Bot className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white">AI Social Media Manager</h3>
-            <p className="text-[11px] text-slate-400">
+            <h3 className="text-sm font-bold text-slate-900">AI Social Media Manager</h3>
+            <p className="text-[11px] text-slate-500">
               @{account.username} • Attach Reel/Photo &amp; chat naturally
             </p>
           </div>
@@ -272,16 +272,16 @@ export function CopilotDrawer({
               type="button"
               onClick={() => setShowUsageDetails((v) => !v)}
               title="View Gemini token usage breakdown"
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
             >
-              <Zap className="h-3 w-3 text-amber-300" />
+              <Zap className="h-3 w-3 text-amber-600" />
               {aiUsage.total_tokens.toLocaleString()} tokens
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />
           </button>
@@ -289,12 +289,12 @@ export function CopilotDrawer({
       </div>
 
       {showUsageDetails && aiUsage && (
-        <div className="border-b border-white/10 bg-black/40 px-5 py-3 text-[11px] text-slate-300">
+        <div className="border-b border-slate-200 bg-slate-50 px-5 py-3 text-[11px] text-slate-700">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-amber-200">
+            <span className="font-semibold text-amber-800">
               Gemini Token Usage ({aiUsage.request_count} calls)
             </span>
-            <span className="text-slate-400">
+            <span className="text-slate-500">
               {aiUsage.prompt_tokens.toLocaleString()} in
               {aiUsage.cached_tokens > 0
                 ? ` (${aiUsage.cached_tokens.toLocaleString()} cached)`
@@ -307,7 +307,7 @@ export function CopilotDrawer({
               {Object.entries(aiUsage.by_feature).map(([feat, stats]) => (
                 <span
                   key={feat}
-                  className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-slate-300"
+                  className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] text-slate-700"
                 >
                   {feat.split("_").join(" ")}: {stats.total_tokens.toLocaleString()} ({stats.requests}x)
                 </span>
@@ -317,14 +317,14 @@ export function CopilotDrawer({
         </div>
       )}
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+      <div className="flex-1 space-y-4 overflow-y-auto bg-slate-50/40 p-5">
         {messages.length === 0 && (
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-slate-300">
-            <p className="font-semibold text-emerald-300">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-700">
+            <p className="font-semibold text-emerald-700">
               Attach or paste a Photo/Reel and talk naturally:
             </p>
-            <p className="text-slate-400">
-              Use the <ImagePlus className="inline h-3.5 w-3.5 text-emerald-400" /> button or press <kbd className="rounded bg-white/10 px-1 py-0.5 text-[10px]">Ctrl+V</kbd> to attach media, then ask in any language — the bot analyzes your content, historical reach, and queue to suggest the best caption, trending hashtags, and optimal slot.
+            <p className="text-slate-600">
+              Use the <ImagePlus className="inline h-3.5 w-3.5 text-emerald-600" /> button or press <kbd className="rounded border border-slate-300 bg-slate-100 px-1 py-0.5 text-[10px] text-slate-800">Ctrl+V</kbd> to attach media, then ask in any language — the bot analyzes your content, historical reach, and queue to suggest the best caption, trending hashtags, and optimal slot.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {STARTER_PROMPTS.map((p) => (
@@ -332,7 +332,7 @@ export function CopilotDrawer({
                   key={p}
                   type="button"
                   onClick={() => handleSend(p)}
-                  className="rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-left text-[11px] text-slate-300 hover:border-emerald-400/50 hover:text-white"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-[11px] text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-slate-900"
                 >
                   {p}
                 </button>
@@ -354,8 +354,8 @@ export function CopilotDrawer({
               <div
                 className={`max-w-[92%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                   m.role === "user"
-                    ? "bg-emerald-500 font-medium text-slate-950"
-                    : "border border-white/10 bg-white/[0.04] text-slate-200"
+                    ? "bg-emerald-600 font-medium text-white shadow-sm"
+                    : "border border-slate-200 bg-white text-slate-800 shadow-sm"
                 }`}
               >
                 {mediaUrls.length > 0 && (
@@ -365,8 +365,8 @@ export function CopilotDrawer({
                         key={u}
                         className={`rounded-md px-2 py-0.5 text-[10px] ${
                           m.role === "user"
-                            ? "bg-black/20 text-slate-950"
-                            : "border border-white/10 bg-black/40 text-emerald-300"
+                            ? "bg-white/20 text-white"
+                            : "border border-emerald-200 bg-emerald-50 text-emerald-700"
                         }`}
                       >
                         Media attached ✓
@@ -378,8 +378,8 @@ export function CopilotDrawer({
                 <p className="whitespace-pre-wrap">{m.content}</p>
 
                 {m.structured_payload?.draft_post?.caption && (
-                  <div className="mt-3 rounded-xl border border-white/10 bg-black/40 p-3 text-[11px] text-slate-200">
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-800">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Proposed Caption ({m.structured_payload.draft_post.media_type})
                     </p>
                     <p className="whitespace-pre-wrap">
@@ -390,14 +390,14 @@ export function CopilotDrawer({
 
                 {m.structured_payload?.hashtags &&
                   m.structured_payload.hashtags.length > 0 && (
-                    <p className="mt-2 text-[11px] text-indigo-300">
+                    <p className="mt-2 text-[11px] font-medium text-indigo-600">
                       {m.structured_payload.hashtags.join(" ")}
                     </p>
                   )}
 
                 {m.structured_payload?.recommended_slots &&
                   m.structured_payload.recommended_slots.length > 0 && (
-                    <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-200">
+                    <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] text-emerald-900">
                       <p className="font-semibold">
                         Best Slot: {m.structured_payload.recommended_slots[0].local_display}
                       </p>
@@ -411,8 +411,8 @@ export function CopilotDrawer({
                   <div
                     className={`mt-3 rounded-xl border p-2.5 text-[11px] ${
                       m.structured_payload.scheduled_post.status === "FAILED"
-                        ? "border-rose-500/30 bg-rose-500/10 text-rose-200"
-                        : "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                        ? "border-rose-200 bg-rose-50 text-rose-800"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
                     }`}
                   >
                     <p className="font-semibold">
@@ -450,7 +450,7 @@ export function CopilotDrawer({
                             m.structured_payload?.recommended_slots?.[0]?.scheduled_for,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-slate-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800"
                     >
                       <Sparkles className="h-3 w-3" /> Preview &amp; Edit
                     </button>
@@ -461,7 +461,7 @@ export function CopilotDrawer({
                           type="button"
                           disabled={actingId === m.id}
                           onClick={() => handleQuickScheduleOrPublish(m, "schedule")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                         >
                           <CalendarCheck className="h-3 w-3" /> Approve &amp; Queue
                         </button>
@@ -469,7 +469,7 @@ export function CopilotDrawer({
                           type="button"
                           disabled={actingId === m.id}
                           onClick={() => handleQuickScheduleOrPublish(m, "now")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-400/40 bg-indigo-500/20 px-3 py-1.5 text-[11px] font-semibold text-indigo-200 hover:bg-indigo-500/30 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
                         >
                           <Zap className="h-3 w-3" /> Post Now
                         </button>
@@ -479,7 +479,7 @@ export function CopilotDrawer({
                 )}
 
                 {m.role === "assistant" && m.structured_payload?.token_usage && (
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[10px] text-slate-400">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-[10px] text-slate-500">
                     <span>
                       {m.structured_payload.token_usage.model}
                       {m.structured_payload.token_usage.tool_calls &&
@@ -487,7 +487,7 @@ export function CopilotDrawer({
                         ? ` • ${m.structured_payload.token_usage.tool_calls.join(", ")}`
                         : ""}
                     </span>
-                    <span className="font-medium text-amber-300/90">
+                    <span className="font-medium text-amber-700">
                       ⚡ {m.structured_payload.token_usage.prompt_tokens.toLocaleString()} in
                       {m.structured_payload.token_usage.cached_tokens
                         ? ` (${m.structured_payload.token_usage.cached_tokens.toLocaleString()} cached)`
@@ -503,18 +503,18 @@ export function CopilotDrawer({
         })}
 
         {sending && (
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
             <span>Thinking — checking your reach windows, trends &amp; queue...</span>
           </div>
         )}
         {statusNote && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-200">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
             {statusNote}
           </div>
         )}
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
             {error}
           </div>
         )}
@@ -522,9 +522,9 @@ export function CopilotDrawer({
       </div>
 
       {/* Attachment preview + Chat Input */}
-      <div className="border-t border-white/10 p-4">
+      <div className="border-t border-slate-200 bg-white p-4">
         {mediaWarnings.length > 0 && (
-          <div className="mb-2 space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-200">
+          <div className="mb-2 space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-800">
             {mediaWarnings.map((warn, i) => (
               <p key={i}>• {warn}</p>
             ))}
@@ -533,7 +533,7 @@ export function CopilotDrawer({
 
         {attachedUrls.length > 0 && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
               {attachedType} ({attachedUrls.length} file ready)
               <button
                 type="button"
@@ -542,7 +542,7 @@ export function CopilotDrawer({
                   setAttachedType("");
                   setMediaWarnings([]);
                 }}
-                className="hover:text-rose-300"
+                className="hover:text-rose-600"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -559,10 +559,10 @@ export function CopilotDrawer({
         >
           <label
             title="Attach Photo, Carousel or Reel"
-            className="flex cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 p-2.5 text-slate-300 hover:border-emerald-400/50 hover:text-emerald-300"
+            className="flex cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-slate-600 hover:border-emerald-500 hover:text-emerald-600"
           >
             {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
             ) : (
               <ImagePlus className="h-4 w-4" />
             )}
@@ -579,12 +579,12 @@ export function CopilotDrawer({
             onChange={(e) => setInput(e.target.value)}
             onPaste={handlePasteMedia}
             placeholder="Describe your post or paste an image (Ctrl+V) in any language..."
-            className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-400"
+            className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500"
           />
           <button
             type="submit"
             disabled={sending || uploading}
-            className="rounded-xl bg-emerald-500 p-2.5 text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="rounded-xl bg-emerald-600 p-2.5 text-white hover:bg-emerald-700 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
           </button>

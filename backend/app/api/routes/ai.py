@@ -9,9 +9,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user, get_owned_account
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.models.entities import AIUsageLog, BrandProfile, CopilotMessage, InstagramAccount
+from app.models.entities import AIUsageLog, BrandProfile, CopilotMessage, InstagramAccount, User
 from app.services.ai_copilot import AICopilotService
 from app.services.hashtag_engine import HashtagEngine
 from app.services.queue_planner import recommend_slots_for_batch
@@ -52,11 +53,9 @@ class HashtagLookupRequest(BaseModel):
 
 
 async def _load_account_and_brand(
-    db: AsyncSession, account_id: str
+    db: AsyncSession, account_id: str, user: User
 ) -> tuple[InstagramAccount, BrandProfile | None]:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    account = await get_owned_account(db, account_id, user)
     brand = await db.get(BrandProfile, account.brand_id) if account.brand_id else None
     return account, brand
 
@@ -65,9 +64,10 @@ async def _load_account_and_brand(
 async def generate_post_package(
     account_id: str,
     body: GeneratePostRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account, brand = await _load_account_and_brand(db, account_id)
+    account, brand = await _load_account_and_brand(db, account_id, current_user)
     try:
         return await AICopilotService(get_settings()).generate_post_package(
             db,
@@ -90,9 +90,10 @@ async def generate_post_package(
 async def recommend_trending_hashtags(
     account_id: str,
     body: HashtagLookupRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account, brand = await _load_account_and_brand(db, account_id)
+    account, brand = await _load_account_and_brand(db, account_id, current_user)
     try:
         return await HashtagEngine(get_settings()).recommend_hashtags(
             db,
@@ -114,9 +115,10 @@ async def recommend_trending_hashtags(
 async def plan_smart_batch_queue(
     account_id: str,
     body: PlanBatchRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account, brand = await _load_account_and_brand(db, account_id)
+    account, brand = await _load_account_and_brand(db, account_id, current_user)
     slots = await recommend_slots_for_batch(
         db,
         account,
@@ -171,9 +173,11 @@ async def plan_smart_batch_queue(
 
 @router.get("/{account_id}/chat")
 async def get_copilot_history(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account, _ = await _load_account_and_brand(db, account_id)
+    account, _ = await _load_account_and_brand(db, account_id, current_user)
     rows = (
         await db.execute(
             select(CopilotMessage)
@@ -200,9 +204,10 @@ async def get_copilot_history(
 async def send_copilot_message(
     account_id: str,
     body: ChatRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account, brand = await _load_account_and_brand(db, account_id)
+    account, brand = await _load_account_and_brand(db, account_id, current_user)
     try:
         return await AICopilotService(get_settings()).chat_with_copilot(
             db,
@@ -222,10 +227,12 @@ async def send_copilot_message(
 
 @router.get("/{account_id}/usage")
 async def get_ai_token_usage(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
     """Return real Gemini token usage summary and recent request breakdown for an account."""
-    account, _ = await _load_account_and_brand(db, account_id)
+    account, _ = await _load_account_and_brand(db, account_id, current_user)
     rows = (
         await db.execute(
             select(AIUsageLog)

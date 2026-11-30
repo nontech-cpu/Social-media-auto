@@ -35,15 +35,15 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function statusBadge(status: ScheduledPost["status"]) {
   switch (status) {
     case "PUBLISHED":
-      return "border-emerald-500/30 bg-emerald-500/15 text-emerald-300";
+      return "border-emerald-200 bg-emerald-50 text-emerald-800";
     case "QUEUED":
-      return "border-indigo-500/30 bg-indigo-500/15 text-indigo-300";
+      return "border-indigo-200 bg-indigo-50 text-indigo-800";
     case "PUBLISHING":
-      return "border-amber-500/30 bg-amber-500/15 text-amber-300";
+      return "border-amber-200 bg-amber-50 text-amber-800";
     case "FAILED":
-      return "border-rose-500/30 bg-rose-500/15 text-rose-300";
+      return "border-rose-200 bg-rose-50 text-rose-800";
     default:
-      return "border-white/15 bg-white/5 text-slate-300";
+      return "border-slate-200 bg-slate-100 text-slate-700";
   }
 }
 
@@ -172,16 +172,16 @@ export default function PlannerPage() {
         <Navbar />
         <main className="mx-auto max-w-3xl px-4 py-20 text-center">
           <div className="glass-panel rounded-3xl p-10">
-            <Sparkles className="mx-auto h-10 w-10 text-emerald-400" />
-            <h1 className="mt-4 text-2xl font-bold text-white">
+            <Sparkles className="mx-auto h-10 w-10 text-emerald-600" />
+            <h1 className="mt-4 text-2xl font-bold text-slate-900">
               Connect Instagram to Open the Smart Planner
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-slate-600">
               Complete the 3-step onboarding wizard to connect your Instagram Business account.
             </p>
             <Link
               href="/onboarding"
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
             >
               Start Setup →
             </Link>
@@ -215,21 +215,21 @@ export default function PlannerPage() {
         {/* Action Header */}
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <h1 className="text-2xl font-bold text-white">Smart Content Planner</h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <h1 className="text-2xl font-bold text-slate-900">Smart Content Planner</h1>
+            <p className="mt-1 text-xs text-slate-600">
               Drag &amp; drop queued posts across days, preview before publishing, or let AI Copilot space your Reels for maximum reach.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+            <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => setViewMode("calendar")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   viewMode === "calendar"
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <CalendarIcon className="h-3.5 w-3.5" /> Calendar
@@ -239,8 +239,8 @@ export default function PlannerPage() {
                 onClick={() => setViewMode("queue")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
                   viewMode === "queue"
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <ListOrdered className="h-3.5 w-3.5" /> Queue ({posts.length})
@@ -250,7 +250,7 @@ export default function PlannerPage() {
             <button
               type="button"
               onClick={() => setCopilotOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
             >
               <Bot className="h-3.5 w-3.5" /> AI Copilot
             </button>
@@ -258,9 +258,9 @@ export default function PlannerPage() {
             <button
               type="button"
               onClick={() => setBatchOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
             >
-              <CalendarPlus className="h-3.5 w-3.5 text-emerald-400" /> Smart Batch Queue
+              <CalendarPlus className="h-3.5 w-3.5 text-emerald-600" /> Smart Batch Queue
             </button>
 
             <button
@@ -269,7 +269,7 @@ export default function PlannerPage() {
                 setComposerDraft({ mediaType: "STORIES" });
                 setComposerOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-pink-400/35 bg-pink-500/15 px-3.5 py-2 text-xs font-semibold text-pink-200 hover:bg-pink-500/25"
+              className="inline-flex items-center gap-2 rounded-xl border border-pink-200 bg-pink-50 px-3.5 py-2 text-xs font-semibold text-pink-700 hover:bg-pink-100"
             >
               <Plus className="h-3.5 w-3.5" /> New Story
             </button>
@@ -280,7 +280,7 @@ export default function PlannerPage() {
                 setComposerDraft(null);
                 setComposerOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
             >
               <Plus className="h-4 w-4" /> New Post / Reel
             </button>
@@ -292,15 +292,15 @@ export default function PlannerPage() {
           <div
             className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
               liveBanner.type === "published"
-                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                : "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-rose-200 bg-rose-50 text-rose-800"
             }`}
           >
             <div className="flex items-center gap-2 font-medium">
               {liveBanner.type === "published" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               ) : (
-                <AlertTriangle className="h-4 w-4 text-rose-400" />
+                <AlertTriangle className="h-4 w-4 text-rose-600" />
               )}
               <span>{liveBanner.message}</span>
             </div>
@@ -310,7 +310,7 @@ export default function PlannerPage() {
                   href={liveBanner.permalink}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
                 >
                   Check Live on Instagram <ExternalLink className="h-3 w-3" />
                 </a>
@@ -318,7 +318,7 @@ export default function PlannerPage() {
               <button
                 type="button"
                 onClick={() => setLiveBanner(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-500 hover:text-slate-900"
               >
                 Dismiss
               </button>
@@ -328,33 +328,33 @@ export default function PlannerPage() {
 
         {loading ? (
           <div className="flex h-64 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
           </div>
         ) : viewMode === "calendar" ? (
           <section className="glass-panel overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5">
+              <h2 className="text-sm font-bold text-slate-900">
                 {monthCursor.toLocaleString("en-US", { month: "long", year: "numeric" })}
               </h2>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMonthCursor(new Date(year, month - 1, 1))}
-                  className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/5"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setMonthCursor(new Date(year, month + 1, 1))}
-                  className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/5"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-7 border-b border-white/10 bg-white/[0.02] text-center text-[11px] font-semibold text-slate-400">
+            <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-semibold text-slate-600">
               {WEEKDAYS.map((d) => (
                 <div key={d} className="py-2.5">
                   {d}
@@ -362,7 +362,7 @@ export default function PlannerPage() {
               ))}
             </div>
 
-            <div className="grid grid-cols-7">
+            <div className="grid grid-cols-7 bg-white">
               {Array.from({ length: totalCells }, (_, cellIdx) => {
                 const dayNum = cellIdx - startOffset + 1;
                 const inMonth = dayNum >= 1 && dayNum <= daysInMonth;
@@ -383,12 +383,12 @@ export default function PlannerPage() {
                     key={cellIdx}
                     onDragOver={(e) => inMonth && e.preventDefault()}
                     onDrop={() => inMonth && handleDropOnDay(cellDate)}
-                    className={`min-h-[126px] border-b border-r border-white/[0.06] p-2 ${
-                      inMonth ? "bg-transparent" : "bg-black/30 opacity-40"
+                    className={`min-h-[126px] border-b border-r border-slate-200/80 p-2 ${
+                      inMonth ? "bg-white" : "bg-slate-50/70 opacity-60"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-slate-400">
+                      <span className="text-[11px] font-medium text-slate-500">
                         {inMonth ? dayNum : ""}
                       </span>
                       {inMonth && (
@@ -399,7 +399,7 @@ export default function PlannerPage() {
                             setComposerDraft({ scheduledFor: preset.toISOString() });
                             setComposerOpen(true);
                           }}
-                          className="rounded p-0.5 text-slate-600 hover:bg-white/10 hover:text-emerald-400"
+                          className="rounded p-0.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700"
                           title="Schedule on this day"
                         >
                           <Plus className="h-3 w-3" />
@@ -421,7 +421,7 @@ export default function PlannerPage() {
                               setComposerOpen(true);
                             }
                           }}
-                          className={`cursor-pointer rounded-lg border p-1.5 text-[10px] transition hover:brightness-110 ${statusBadge(
+                          className={`cursor-pointer rounded-lg border p-1.5 text-[10px] transition hover:brightness-95 ${statusBadge(
                             p.status
                           )}`}
                         >
@@ -455,7 +455,7 @@ export default function PlannerPage() {
         ) : (
           <section className="space-y-3">
             {posts.length === 0 ? (
-              <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
+              <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-500">
                 Your queue is empty. Click &ldquo;New Post / Reel&rdquo; or &ldquo;Smart Batch Queue&rdquo; to schedule with AI.
               </div>
             ) : (
@@ -473,28 +473,28 @@ export default function PlannerPage() {
                       >
                         {p.status}
                       </span>
-                      <span className="text-xs font-semibold text-white">{p.media_type}</span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                      <span className="text-xs font-semibold text-slate-900">{p.media_type}</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                         <Clock className="h-3 w-3" />
                         {new Date(p.scheduled_for).toLocaleString()}
                       </span>
                       {p.predicted_score > 0 && (
-                        <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">
+                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
                           Reach Index {p.predicted_score.toFixed(1)}
                         </span>
                       )}
                     </div>
-                    <p className="line-clamp-2 text-xs text-slate-200">
+                    <p className="line-clamp-2 text-xs text-slate-700">
                       {p.caption || "(No caption)"}
                     </p>
                     {p.hashtags.length > 0 && (
-                      <p className="text-[11px] text-indigo-300">{p.hashtags.join(" ")}</p>
+                      <p className="text-[11px] font-medium text-indigo-600">{p.hashtags.join(" ")}</p>
                     )}
                     {p.ai_rationale && (
-                      <p className="text-[11px] text-slate-400">{p.ai_rationale}</p>
+                      <p className="text-[11px] text-slate-500">{p.ai_rationale}</p>
                     )}
                     {p.last_error && (
-                      <p className="flex items-center gap-1 text-[11px] text-rose-300">
+                      <p className="flex items-center gap-1 text-[11px] text-rose-600">
                         <AlertTriangle className="h-3 w-3" /> {p.last_error}
                       </p>
                     )}
@@ -506,7 +506,7 @@ export default function PlannerPage() {
                         href={p.published_permalink}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-300"
+                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> View Live{" "}
                         <ExternalLink className="h-3 w-3" />
@@ -519,7 +519,7 @@ export default function PlannerPage() {
                           setComposerDraft({ post: p });
                           setComposerOpen(true);
                         }}
-                        className="rounded-xl border border-white/15 p-2 text-slate-300 hover:bg-white/5"
+                        className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -527,7 +527,7 @@ export default function PlannerPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(p.id)}
-                      className="rounded-xl border border-white/15 p-2 text-slate-400 hover:border-rose-500/40 hover:text-rose-300"
+                      className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

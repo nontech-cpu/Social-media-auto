@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user, get_owned_account
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import (
@@ -18,7 +19,7 @@ from app.core.security import (
     verify_meta_signed_request,
     verify_signed_state,
 )
-from app.models.entities import BrandProfile, InstagramAccount
+from app.models.entities import BrandProfile, InstagramAccount, User
 from app.services.analytics_engine import recompute_best_time_slots, sync_account_and_compute_slots
 from app.services.meta_client import MetaAPIError, MetaGraphClient
 
@@ -33,9 +34,12 @@ class TimezoneUpdateRequest(BaseModel):
 async def get_instagram_oauth_url(
     brand_id: str = Query(default=""),
     timezone_name: str = Query(default="UTC"),
+    current_user: User = Depends(get_current_user),
 ) -> dict:
     client = MetaGraphClient()
-    state = create_signed_state({"brand_id": brand_id, "timezone": timezone_name})
+    state = create_signed_state(
+        {"user_id": current_user.id, "brand_id": brand_id, "timezone": timezone_name}
+    )
     try:
         oauth_url = client.build_oauth_url(state)
     except MetaAPIError as exc:
@@ -97,10 +101,14 @@ async def instagram_oauth_callback(
             raise HTTPException(status_code=404, detail=msg)
         return RedirectResponse(f"{frontend_base}/onboarding?{urlencode({'error': msg})}")
 
+    user_id = str(state_data.get("user_id") or "").strip()
+    if not user_id or (await db.get(User, user_id)) is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired user context in OAuth state.")
+
     brand_id = state_data.get("brand_id") or None
     if brand_id:
         brand_exists = await db.get(BrandProfile, brand_id)
-        if brand_exists is None:
+        if brand_exists is None or brand_exists.user_id != user_id:
             brand_id = None
 
     tz_name = state_data.get("timezone") or "UTC"
@@ -111,12 +119,16 @@ async def instagram_oauth_callback(
         ig_user_id = str(ig["id"])
         existing = (
             await db.execute(
-                select(InstagramAccount).where(InstagramAccount.ig_user_id == ig_user_id)
+                select(InstagramAccount).where(
+                    InstagramAccount.user_id == user_id,
+                    InstagramAccount.ig_user_id == ig_user_id,
+                )
             )
         ).scalar_one_or_none()
 
         if existing is None:
             existing = InstagramAccount(
+                user_id=user_id,
                 ig_user_id=ig_user_id,
                 username=str(ig.get("username") or ig_user_id),
                 encrypted_access_token=cipher.encrypt(long_token),
@@ -164,11 +176,17 @@ async def instagram_oauth_callback(
 
 
 @router.get("/accounts")
-async def list_connected_accounts(db: AsyncSession = Depends(get_db)) -> dict:
+async def list_connected_accounts(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
     accounts = (
         await db.execute(
             select(InstagramAccount)
-            .where(InstagramAccount.is_active.is_(True))
+            .where(
+                InstagramAccount.user_id == current_user.id,
+                InstagramAccount.is_active.is_(True),
+            )
             .order_by(InstagramAccount.created_at.desc())
         )
     ).scalars().all()
@@ -200,11 +218,10 @@ async def list_connected_accounts(db: AsyncSession = Depends(get_db)) -> dict:
 async def update_account_timezone(
     account_id: str,
     body: TimezoneUpdateRequest,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
+    account = await get_owned_account(db, account_id, current_user)
     account.timezone = body.timezone
     await recompute_best_time_slots(db, account)
     await db.commit()
@@ -213,12 +230,12 @@ async def update_account_timezone(
 
 @router.delete("/accounts/{account_id}")
 async def disconnect_account(
-    account_id: str, db: AsyncSession = Depends(get_db)
+    account_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    account = await db.get(InstagramAccount, account_id)
-    if account is None:
-        raise HTTPException(status_code=404, detail="Instagram account not found.")
-    await db.execute(delete(InstagramAccount).where(InstagramAccount.id == account_id))
+    account = await get_owned_account(db, account_id, current_user)
+    await db.delete(account)
     await db.commit()
     return {"deleted": True, "id": account_id}
 

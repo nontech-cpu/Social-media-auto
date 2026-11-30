@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import ai, analytics, auth, google_business, health, onboarding, posts
+from app.api.routes import ai, analytics, auth, google_business, health, onboarding, posts, user_auth
 from app.core.config import get_settings
 from app.core.database import dispose_db, get_session_factory, init_db
 from app.workers.publisher import process_due_posts, sync_all_active_accounts
@@ -77,6 +77,7 @@ upload_path.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(upload_path)), name="uploads")
 
 app.include_router(health.router)
+app.include_router(user_auth.router)
 app.include_router(auth.router)
 app.include_router(onboarding.router)
 app.include_router(analytics.router)

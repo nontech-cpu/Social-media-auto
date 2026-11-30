@@ -65,10 +65,58 @@ async def init_db() -> None:
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        tables_with_user_id = (
+            "brand_profiles",
+            "instagram_accounts",
+            "google_business_profiles",
+            "media_assets",
+        )
         if conn.dialect.name == "postgresql":
             await conn.execute(
                 text(
                     "ALTER TABLE ai_usage_logs ADD COLUMN IF NOT EXISTS cached_tokens INTEGER DEFAULT 0"
+                )
+            )
+            for table_name in tables_with_user_id:
+                await conn.execute(
+                    text(
+                        f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS user_id VARCHAR(36)"
+                    )
+                )
+                await conn.execute(
+                    text(
+                        f"CREATE INDEX IF NOT EXISTS ix_{table_name}_user_id ON {table_name} (user_id)"
+                    )
+                )
+            # Replace legacy global unique constraints with per-user isolation constraints
+            await conn.execute(
+                text("DROP INDEX IF EXISTS ix_instagram_accounts_ig_user_id")
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_instagram_accounts_ig_user_id "
+                    "ON instagram_accounts (ig_user_id)"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_ig_user "
+                    "ON instagram_accounts (user_id, ig_user_id) WHERE user_id IS NOT NULL"
+                )
+            )
+            await conn.execute(
+                text("DROP INDEX IF EXISTS ix_google_business_profiles_location_name")
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_google_business_profiles_location_name "
+                    "ON google_business_profiles (location_name)"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_gbp_location "
+                    "ON google_business_profiles (user_id, location_name) WHERE user_id IS NOT NULL"
                 )
             )
         elif conn.dialect.name == "sqlite":
@@ -80,6 +128,15 @@ async def init_db() -> None:
                 await conn.execute(
                     text("ALTER TABLE ai_usage_logs ADD COLUMN cached_tokens INTEGER DEFAULT 0")
                 )
+            for table_name in tables_with_user_id:
+                t_cols = (
+                    await conn.execute(text(f"PRAGMA table_info({table_name})"))
+                ).fetchall()
+                t_names = {row[1] for row in t_cols}
+                if "user_id" not in t_names:
+                    await conn.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN user_id VARCHAR(36)")
+                    )
 
 
 async def dispose_db() -> None:

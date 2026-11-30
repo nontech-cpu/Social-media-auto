@@ -38,21 +38,21 @@ function formatGrowthBadge(pct: number | null | undefined): {
   tone: string;
 } {
   if (pct === null || pct === undefined) {
-    return { label: "Baseline building", tone: "text-slate-400 border-white/10 bg-white/5" };
+    return { label: "Baseline building", tone: "text-slate-600 border-slate-200 bg-slate-100" };
   }
   if (pct > 0) {
     return {
       label: `+${pct.toFixed(1)}% vs prior 30d`,
-      tone: "text-emerald-300 border-emerald-500/30 bg-emerald-500/10",
+      tone: "text-emerald-800 border-emerald-200 bg-emerald-50",
     };
   }
   if (pct < 0) {
     return {
       label: `${pct.toFixed(1)}% vs prior 30d`,
-      tone: "text-rose-300 border-rose-500/30 bg-rose-500/10",
+      tone: "text-rose-700 border-rose-200 bg-rose-50",
     };
   }
-  return { label: "0.0% vs prior 30d", tone: "text-slate-300 border-white/15 bg-white/5" };
+  return { label: "0.0% vs prior 30d", tone: "text-slate-700 border-slate-200 bg-slate-100" };
 }
 
 function GoogleBusinessWorkspace() {
@@ -323,17 +323,17 @@ function GoogleBusinessWorkspace() {
         />
         <main className="mx-auto max-w-3xl px-4 py-20 text-center">
           <div className="glass-panel rounded-3xl p-10">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-sky-500 via-blue-500 to-emerald-400 text-white shadow-lg">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-sky-500 via-blue-600 to-emerald-500 text-white shadow-lg">
               <Store className="h-7 w-7" />
             </div>
-            <h1 className="mt-4 text-2xl font-bold text-white">
+            <h1 className="mt-4 text-2xl font-bold text-slate-900">
               Connect your Google Business Profile
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-slate-600">
               Sign in with the Google account managing your business to sync Search &amp; Maps impressions, growth formulas, customer actions, and polite AI review replies.
             </p>
             {error && (
-              <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 {error}
               </div>
             )}
@@ -341,7 +341,7 @@ function GoogleBusinessWorkspace() {
               type="button"
               onClick={handleConnectGoogleBusiness}
               disabled={connecting}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-sky-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:opacity-50"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
             >
               {connecting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -377,16 +377,16 @@ function GoogleBusinessWorkspace() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-2xl font-bold text-slate-900">
                 {profile?.title || "Google Business Profile"}
               </h1>
               {profile?.primary_category && (
-                <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-200">
+                <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-700">
                   {profile.primary_category}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600">
               {profile?.google_email ? `${profile.google_email} • ` : ""}
               {profile?.address_summary || "Google Business Location"}
             </p>
@@ -400,10 +400,10 @@ function GoogleBusinessWorkspace() {
                   setSelectedProfileId(e.target.value);
                   loadOverview(e.target.value);
                 }}
-                className="rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white outline-none"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none"
               >
                 {profiles.map((p) => (
-                  <option key={p.id} value={p.id} className="bg-slate-900">
+                  <option key={p.id} value={p.id}>
                     {p.title}
                   </option>
                 ))}
@@ -414,7 +414,7 @@ function GoogleBusinessWorkspace() {
               type="button"
               onClick={handleSync}
               disabled={syncing || loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
               Sync Google Data
@@ -424,7 +424,7 @@ function GoogleBusinessWorkspace() {
               type="button"
               onClick={handleConnectGoogleBusiness}
               disabled={connecting}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-200 hover:bg-sky-500/20 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
             >
               <Store className="h-3.5 w-3.5" />
               Connect Location
@@ -433,7 +433,7 @@ function GoogleBusinessWorkspace() {
             <button
               type="button"
               onClick={() => setCopilotOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg hover:opacity-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:opacity-95"
             >
               <Bot className="h-3.5 w-3.5" />
               Ask Business Copilot
@@ -442,21 +442,21 @@ function GoogleBusinessWorkspace() {
         </div>
 
         {statusNote && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{statusNote}</span>
           </div>
         )}
 
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         {profile?.last_sync_error && (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
               <p className="font-semibold">Google Business API Sync Notice</p>
               <p className="mt-1 opacity-90">{profile.last_sync_error}</p>
@@ -465,8 +465,8 @@ function GoogleBusinessWorkspace() {
         )}
 
         {loading && !overview ? (
-          <div className="glass-panel flex items-center justify-center rounded-3xl p-16 text-sm text-slate-300">
-            <Loader2 className="mr-3 h-5 w-5 animate-spin text-sky-400" />
+          <div className="glass-panel flex items-center justify-center rounded-3xl p-16 text-sm text-slate-600">
+            <Loader2 className="mr-3 h-5 w-5 animate-spin text-sky-600" />
             Loading Google Business intelligence...
           </div>
         ) : (
@@ -476,50 +476,50 @@ function GoogleBusinessWorkspace() {
               {/* Top 4 KPI Cards */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="glass-panel rounded-2xl p-5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Profile Views (30d)</span>
-                    <Eye className="h-4 w-4 text-sky-400" />
+                    <Eye className="h-4 w-4 text-sky-600" />
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
                     {kpis.impressions_30d.toLocaleString()}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${imprBadge.tone}`}>
                       {imprBadge.label}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-500">
                       Search {kpis.search_share_pct}% • Maps {kpis.maps_share_pct}%
                     </span>
                   </div>
                 </div>
 
                 <div className="glass-panel rounded-2xl p-5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Customer Actions (30d)</span>
-                    <MousePointerClick className="h-4 w-4 text-emerald-400" />
+                    <MousePointerClick className="h-4 w-4 text-emerald-600" />
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
                     {kpis.actions_30d.toLocaleString()}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${actionsBadge.tone}`}>
                       {actionsBadge.label}
                     </span>
-                    <span className="text-[11px] text-emerald-300">
+                    <span className="text-[11px] font-medium text-emerald-700">
                       {kpis.action_conversion_rate_pct}% Conv. Rate
                     </span>
                   </div>
                 </div>
 
                 <div className="glass-panel rounded-2xl p-5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Average Star Rating</span>
-                    <Star className="h-4 w-4 text-amber-400" />
+                    <Star className="h-4 w-4 text-amber-500" />
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
                     {kpis.average_rating > 0 ? `${kpis.average_rating.toFixed(1)} ★` : "—"}
                   </p>
-                  <p className="mt-2 text-[11px] text-slate-400">
+                  <p className="mt-2 text-[11px] text-slate-500">
                     {kpis.total_review_count} total reviews • {kpis.positive_share_pct}% 4★–5★
                     {kpis.rating_delta_30d !== null &&
                       ` • ${kpis.rating_delta_30d >= 0 ? "+" : ""}${kpis.rating_delta_30d} 30d delta`}
@@ -527,14 +527,14 @@ function GoogleBusinessWorkspace() {
                 </div>
 
                 <div className="glass-panel rounded-2xl p-5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Reply SLA &amp; Health Score</span>
-                    <TrendingUp className="h-4 w-4 text-indigo-400" />
+                    <TrendingUp className="h-4 w-4 text-indigo-600" />
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
+                  <p className="mt-2 text-2xl font-bold text-slate-900">
                     {kpis.response_rate_pct}% Replied
                   </p>
-                  <p className="mt-2 text-[11px] text-slate-400">
+                  <p className="mt-2 text-[11px] text-slate-500">
                     Health {kpis.local_health_score}/100
                     {kpis.median_reply_hours !== null && ` • ${kpis.median_reply_hours}h median SLA`}
                   </p>
@@ -545,72 +545,72 @@ function GoogleBusinessWorkspace() {
               <div className="grid gap-4 lg:grid-cols-3">
                 <div className="glass-panel rounded-2xl p-5 lg:col-span-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-slate-900">
                       Customer Intent Actions Breakdown (Last 30 Days)
                     </h2>
                     <button
                       type="button"
                       onClick={() => setShowFormulas((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                     >
-                      <Calculator className="h-3 w-3 text-sky-400" />
+                      <Calculator className="h-3 w-3 text-sky-600" />
                       {showFormulas ? "Hide Formulas" : "Show Formulas"}
                     </button>
                   </div>
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <PhoneCall className="h-3.5 w-3.5 text-emerald-400" />
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <PhoneCall className="h-3.5 w-3.5 text-emerald-600" />
                         Call Clicks
                       </div>
-                      <p className="mt-1 text-xl font-bold text-white">
+                      <p className="mt-1 text-xl font-bold text-slate-900">
                         {kpis.call_clicks_30d.toLocaleString()}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {formatGrowthBadge(kpis.call_clicks_growth_pct).label}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <Globe className="h-3.5 w-3.5 text-sky-400" />
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <Globe className="h-3.5 w-3.5 text-sky-600" />
                         Website Clicks
                       </div>
-                      <p className="mt-1 text-xl font-bold text-white">
+                      <p className="mt-1 text-xl font-bold text-slate-900">
                         {kpis.website_clicks_30d.toLocaleString()}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {formatGrowthBadge(kpis.website_clicks_growth_pct).label}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/10 bg-black/30 p-3.5">
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <Navigation className="h-3.5 w-3.5 text-indigo-400" />
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                      <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <Navigation className="h-3.5 w-3.5 text-indigo-600" />
                         Direction Requests
                       </div>
-                      <p className="mt-1 text-xl font-bold text-white">
+                      <p className="mt-1 text-xl font-bold text-slate-900">
                         {kpis.direction_requests_30d.toLocaleString()}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {formatGrowthBadge(kpis.direction_requests_growth_pct).label}
                       </p>
                     </div>
                   </div>
 
                   {showFormulas && (
-                    <div className="mt-4 grid gap-2.5 border-t border-white/10 pt-4 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-2.5 border-t border-slate-200 pt-4 sm:grid-cols-2">
                       {Object.entries(overview.formulas).map(([key, item]) => (
                         <div
                           key={key}
-                          className="rounded-xl border border-white/10 bg-black/40 p-3 text-[11px]"
+                          className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px]"
                         >
-                          <p className="font-semibold text-sky-300">{item.label}</p>
-                          <p className="mt-1 font-mono text-[10px] text-slate-300">
+                          <p className="font-semibold text-sky-700">{item.label}</p>
+                          <p className="mt-1 font-mono text-[10px] text-slate-700">
                             {item.formula}
                           </p>
-                          <p className="mt-1 text-slate-400">
+                          <p className="mt-1 text-slate-500">
                             Inputs: {JSON.stringify(item.inputs)}
                           </p>
                         </div>
@@ -621,17 +621,17 @@ function GoogleBusinessWorkspace() {
 
                 {/* Polite Auto-Reply Settings Panel */}
                 <div className="glass-panel rounded-2xl p-5">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <MessageSquareHeart className="h-4 w-4 text-emerald-400" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <MessageSquareHeart className="h-4 w-4 text-emerald-600" />
                     Polite AI Review Auto-Reply
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                     AI drafts warm, humble replies grounded in your Brand Kit tone and customer review language.
                   </p>
 
                   <div className="mt-4 space-y-3">
-                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-black/30 p-3 text-xs">
-                      <span className="font-medium text-white">
+                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                      <span className="font-medium text-slate-900">
                         Auto-Reply During Sync
                       </span>
                       <input
@@ -641,12 +641,12 @@ function GoogleBusinessWorkspace() {
                         onChange={(e) =>
                           handleSettingsChange({ auto_reply_enabled: e.target.checked })
                         }
-                        className="h-4 w-4 accent-emerald-400"
+                        className="h-4 w-4 accent-emerald-600"
                       />
                     </label>
 
                     <div>
-                      <label className="text-[11px] text-slate-400">
+                      <label className="text-[11px] font-medium text-slate-600">
                         Auto-Post Star Threshold
                       </label>
                       <select
@@ -657,7 +657,7 @@ function GoogleBusinessWorkspace() {
                             auto_reply_min_stars: Number(e.target.value),
                           })
                         }
-                        className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white outline-none"
+                        className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none"
                       >
                         <option value={4}>Auto-reply 4★–5★ (Hold ≤3★ for Approval)</option>
                         <option value={3}>Auto-reply 3★–5★ (Hold ≤2★ for Approval)</option>
@@ -667,9 +667,9 @@ function GoogleBusinessWorkspace() {
                     </div>
 
                     {profile?.website_uri && (
-                      <div className="rounded-xl border border-white/10 bg-black/20 p-3 text-[11px] text-slate-400">
-                        <p className="flex items-center gap-1.5 text-slate-300">
-                          <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+                        <p className="flex items-center gap-1.5 font-medium text-slate-800">
+                          <MapPin className="h-3.5 w-3.5 text-sky-600" />
                           Verified Business Info Connected
                         </p>
                         <p className="mt-1 truncate">{profile.website_uri}</p>
@@ -684,17 +684,17 @@ function GoogleBusinessWorkspace() {
               <section className="glass-panel rounded-3xl p-6">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <h2 className="text-base font-semibold text-white">
+                    <h2 className="text-base font-semibold text-slate-900">
                       Google Reviews &amp; Humble Reply Manager
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-600">
                       {kpis.unreplied_review_count} unreplied • {kpis.replied_review_count} replied
                       {kpis.critical_unreplied_count > 0 &&
                         ` • ${kpis.critical_unreplied_count} critical (≤3★) need attention`}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/30 p-1 text-xs">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs">
                     {(["ALL", "UNREPLIED", "REPLIED"] as const).map((tab) => (
                       <button
                         key={tab}
@@ -702,8 +702,8 @@ function GoogleBusinessWorkspace() {
                         onClick={() => setReviewFilter(tab)}
                         className={`rounded-lg px-3 py-1.5 font-medium transition ${
                           reviewFilter === tab
-                            ? "bg-white/15 text-white"
-                            : "text-slate-400 hover:text-white"
+                            ? "bg-white text-slate-900 shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
                         {tab === "ALL" ? "All" : tab === "UNREPLIED" ? "Needs Reply" : "Replied"}
@@ -713,7 +713,7 @@ function GoogleBusinessWorkspace() {
                 </div>
 
                 {filteredReviews.length === 0 ? (
-                  <p className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-6 text-center text-xs text-slate-400">
+                  <p className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
                     No synced reviews match this filter yet. Click &ldquo;Sync Google Data&rdquo; after connecting an approved Business Profile.
                   </p>
                 ) : (
@@ -724,33 +724,33 @@ function GoogleBusinessWorkspace() {
                       return (
                         <div
                           key={rev.id}
-                          className="rounded-2xl border border-white/10 bg-white/[0.02] p-4"
+                          className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold text-white">
+                                <span className="text-sm font-semibold text-slate-900">
                                   {rev.reviewer_name}
                                 </span>
-                                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                                   {"★".repeat(Math.max(1, Math.min(5, rev.star_rating)))}{" "}
                                   ({rev.star_rating}/5)
                                 </span>
                                 <span
                                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                     rev.reply_comment
-                                      ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                                      ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
                                       : rev.reply_status === "DRAFT_READY"
-                                      ? "border border-sky-500/30 bg-sky-500/10 text-sky-300"
-                                      : "border border-amber-500/30 bg-amber-500/10 text-amber-200"
+                                      ? "border border-sky-200 bg-sky-50 text-sky-700"
+                                      : "border border-amber-200 bg-amber-50 text-amber-800"
                                   }`}
                                 >
                                   {rev.reply_status}
                                 </span>
                               </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                                 {rev.comment || (
-                                  <span className="italic text-slate-500">
+                                  <span className="italic text-slate-400">
                                     Customer left a star rating without text.
                                   </span>
                                 )}
@@ -764,7 +764,7 @@ function GoogleBusinessWorkspace() {
                             )}
                           </div>
 
-                          <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+                          <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
                             <textarea
                               rows={2}
                               value={currentDraft}
@@ -772,7 +772,7 @@ function GoogleBusinessWorkspace() {
                                 setDraftInputs((prev) => ({ ...prev, [rev.id]: e.target.value }))
                               }
                               placeholder="Click 'Draft Humble Reply' or write your polite response..."
-                              className="w-full rounded-xl border border-white/15 bg-black/40 p-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                              className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-500"
                             />
                             <div className="flex flex-wrap items-center gap-2">
                               <input
@@ -782,13 +782,13 @@ function GoogleBusinessWorkspace() {
                                   setToneInputs((prev) => ({ ...prev, [rev.id]: e.target.value }))
                                 }
                                 placeholder="Optional custom instruction (e.g. offer 10% visit apology)..."
-                                className="min-w-[200px] flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-[11px] text-slate-200 placeholder-slate-500 outline-none"
+                                className="min-w-[200px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[11px] text-slate-800 placeholder-slate-400 outline-none"
                               />
                               <button
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleDraftReply(rev)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/20 disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
                               >
                                 {isBusy ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -801,7 +801,7 @@ function GoogleBusinessWorkspace() {
                                 type="button"
                                 disabled={isBusy || !currentDraft.trim()}
                                 onClick={() => handlePublishReply(rev)}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                               >
                                 <Send className="h-3.5 w-3.5" />
                                 {rev.reply_comment ? "Update Google Reply" : "Post Live on Google"}
@@ -821,15 +821,15 @@ function GoogleBusinessWorkspace() {
 
       {/* Google Business Specialist Copilot Drawer */}
       {copilotOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-white/10 bg-[#0b0f18]/95 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-2xl">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400/30 to-emerald-500/30 text-sky-300">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-100 to-emerald-100 text-sky-700">
                 <Bot className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">Google Business Copilot</h3>
-                <p className="text-[11px] text-slate-400">
+                <h3 className="text-sm font-bold text-slate-900">Google Business Copilot</h3>
+                <p className="text-[11px] text-slate-500">
                   {profile?.title || "Business Profile"} • Reviews, Growth &amp; Formulas
                 </p>
               </div>
@@ -837,16 +837,16 @@ function GoogleBusinessWorkspace() {
             <button
               type="button"
               onClick={() => setCopilotOpen(false)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/40 p-5">
             {chatMessages.length === 0 && (
-              <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs text-slate-300">
-                <p className="font-semibold text-sky-300">
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-700">
+                <p className="font-semibold text-sky-700">
                   Ask anything about your Google Business performance or reviews:
                 </p>
                 {[
@@ -858,7 +858,7 @@ function GoogleBusinessWorkspace() {
                     key={q}
                     type="button"
                     onClick={() => handleSendCopilot(q)}
-                    className="block w-full rounded-xl border border-white/10 bg-black/30 p-2.5 text-left text-[11px] text-slate-200 hover:border-sky-400/40"
+                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left text-[11px] text-slate-700 hover:border-sky-400 hover:bg-sky-50"
                   >
                     {q}
                   </button>
@@ -874,13 +874,13 @@ function GoogleBusinessWorkspace() {
                 <div
                   className={`max-w-[90%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                     msg.role === "user"
-                      ? "bg-sky-400 font-medium text-slate-950"
-                      : "border border-white/10 bg-white/[0.04] text-slate-100"
+                      ? "bg-sky-600 font-medium text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-800 shadow-sm"
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.text}</p>
                   {msg.tokenUsage && (
-                    <p className="mt-2 border-t border-white/10 pt-1.5 text-[10px] text-amber-300/90">
+                    <p className="mt-2 border-t border-slate-200 pt-1.5 text-[10px] text-amber-700">
                       {msg.tokenUsage.model} • ⚡ {msg.tokenUsage.prompt_tokens.toLocaleString()} in +{" "}
                       {msg.tokenUsage.output_tokens.toLocaleString()} out ={" "}
                       {msg.tokenUsage.total_tokens.toLocaleString()} tokens
@@ -891,8 +891,8 @@ function GoogleBusinessWorkspace() {
             ))}
 
             {chatSending && (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-600" />
                 <span>Checking reviews, growth metrics &amp; formulas...</span>
               </div>
             )}
@@ -903,19 +903,19 @@ function GoogleBusinessWorkspace() {
               e.preventDefault();
               handleSendCopilot();
             }}
-            className="flex items-center gap-2 border-t border-white/10 p-4"
+            className="flex items-center gap-2 border-t border-slate-200 bg-white p-4"
           >
             <input
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Ask about reviews, growth rates, formulas, or replies..."
-              className="flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-sky-500"
             />
             <button
               type="submit"
               disabled={chatSending || !chatInput.trim()}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-400 text-slate-950 hover:bg-sky-300 disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
             </button>
