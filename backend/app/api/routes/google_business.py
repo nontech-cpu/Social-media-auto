@@ -13,8 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import get_current_user, get_owned_gbp_profile
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.security import create_signed_state, get_token_cipher, verify_signed_state
-from app.models.entities import BrandProfile, GoogleBusinessProfile, GoogleBusinessReview, User
+from app.core.security import (
+    create_session_token,
+    create_signed_state,
+    get_token_cipher,
+    verify_signed_state,
+)
+from app.models.entities import BrandProfile, GoogleBusinessProfile, GoogleBusinessReview, InstagramAccount, User
 from app.services.ai_copilot import AICopilotService
 from app.services.google_business_client import GoogleBusinessAPIError, GoogleBusinessClient
 from app.services.google_business_service import (
@@ -78,6 +83,15 @@ async def google_business_oauth_callback(
     if error:
         if format == "json":
             raise HTTPException(status_code=400, detail=error_description or error)
+        if state:
+            try:
+                err_state = verify_signed_state(state)
+                if err_state.get("mode") == "user_login":
+                    return RedirectResponse(
+                        f"{frontend_base}/login?{urlencode({'error': error_description or error})}"
+                    )
+            except ValueError:
+                pass
         return RedirectResponse(
             f"{frontend_base}/onboarding?{urlencode({'gbp_error': error_description or error})}"
         )
@@ -92,6 +106,60 @@ async def google_business_oauth_callback(
 
     client = GoogleBusinessClient(settings)
     cipher = get_token_cipher()
+
+    if state_data.get("mode") == "user_login":
+        try:
+            tokens = await client.exchange_code_for_tokens(code)
+            userinfo = await client.fetch_userinfo(tokens["access_token"])
+        except GoogleBusinessAPIError as exc:
+            if format == "json":
+                raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            return RedirectResponse(f"{frontend_base}/login?{urlencode({'error': str(exc)})}")
+
+        email = str(userinfo.get("email") or "").strip().lower()
+        full_name = str(userinfo.get("name") or "").strip()
+        if not email:
+            msg = "Google did not return an email address. Please grant email permission and retry."
+            if format == "json":
+                raise HTTPException(status_code=400, detail=msg)
+            return RedirectResponse(f"{frontend_base}/login?{urlencode({'error': msg})}")
+
+        user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        if user is None:
+            user = User(email=email, full_name=full_name, password_hash="", is_active=True)
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+        elif not user.full_name and full_name:
+            user.full_name = full_name
+            await db.commit()
+
+        if not user.is_active:
+            msg = "This account has been deactivated."
+            if format == "json":
+                raise HTTPException(status_code=403, detail=msg)
+            return RedirectResponse(f"{frontend_base}/login?{urlencode({'error': msg})}")
+
+        exchange_token = create_session_token(
+            user.id, user.email, ttl_seconds=180, scope="google_exchange"
+        )
+        raw_next = str(state_data.get("next") or "")
+        safe_next = raw_next if raw_next.startswith("/") and not raw_next.startswith("//") else ""
+        if not safe_next:
+            has_ig = (
+                await db.execute(
+                    select(InstagramAccount.id)
+                    .where(InstagramAccount.user_id == user.id, InstagramAccount.is_active.is_(True))
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            safe_next = "/planner" if has_ig else "/onboarding"
+
+        if format == "json":
+            return {"exchange_token": exchange_token, "next": safe_next, "email": user.email}
+        return RedirectResponse(
+            f"{frontend_base}/api/session/google-complete?{urlencode({'token': exchange_token, 'next': safe_next})}"
+        )
 
     try:
         tokens = await client.exchange_code_for_tokens(code)

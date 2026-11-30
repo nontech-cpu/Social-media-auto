@@ -111,13 +111,24 @@ class GoogleBusinessClient:
         self.settings = settings or get_settings()
         self._external_client = http_client
 
-    def build_oauth_url(self, state: str) -> str:
+    def build_oauth_url(self, state: str, *, login_only: bool = False) -> str:
         if not self.settings.google_client_id or not self.settings.google_client_secret:
             raise GoogleBusinessAPIError(
                 "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not configured in environment.",
                 status_code=500,
                 error_reason="GOOGLE_OAUTH_NOT_CONFIGURED",
             )
+        if login_only:
+            params = {
+                "client_id": self.settings.google_client_id,
+                "redirect_uri": self.settings.google_gbp_redirect_uri,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "prompt": "select_account",
+                "state": state,
+            }
+            return f"{self.OAUTH_AUTH_URL}?{urlencode(params)}"
+
         params = {
             "client_id": self.settings.google_client_id,
             "redirect_uri": self.settings.google_gbp_redirect_uri,
