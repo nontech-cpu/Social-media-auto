@@ -1,6 +1,6 @@
 """User registration, login, session verification, and password management routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,15 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import SESSION_COOKIE_NAME, get_current_user
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.security import (
-    create_session_token,
-    create_signed_state,
-    hash_password,
-    verify_password,
-    verify_session_token,
-)
+from app.core.security import create_session_token, hash_password, verify_password
 from app.models.entities import User
-from app.services.google_business_client import GoogleBusinessAPIError, GoogleBusinessClient
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
@@ -161,45 +154,3 @@ async def change_password(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     await db.commit()
     return {"updated": True}
-
-
-class GoogleExchangeRequest(BaseModel):
-    token: str = Field(min_length=10)
-
-
-@router.get("/google/url")
-async def get_google_login_url(next_path: str = Query(default="", alias="next")) -> dict:
-    """Build a Google Sign-In OAuth URL with account picker (`prompt=select_account`)."""
-    settings = get_settings()
-    client = GoogleBusinessClient(settings)
-    safe_next = next_path if next_path.startswith("/") and not next_path.startswith("//") else ""
-    state = create_signed_state({"mode": "user_login", "next": safe_next})
-    try:
-        oauth_url = client.build_oauth_url(state, login_only=True)
-    except GoogleBusinessAPIError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    return {"oauth_url": oauth_url, "state": state}
-
-
-@router.post("/google/exchange")
-async def exchange_google_login_token(
-    body: GoogleExchangeRequest,
-    response: Response,
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    """Exchange a short-lived Google OAuth handoff token for a full 7-day user session."""
-    try:
-        payload = verify_session_token(
-            body.token.strip(), expected_scopes=("google_exchange",)
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=401, detail=f"Invalid Google sign-in token: {exc}") from exc
-
-    user = await db.get(User, str(payload["sub"]))
-    if user is None or not user.is_active:
-        raise HTTPException(status_code=401, detail="User account not found or inactive.")
-
-    session_token = create_session_token(user.id, user.email)
-    _set_session_cookie(response, session_token)
-    return {"user": _serialize_user(user), "access_token": session_token}
-

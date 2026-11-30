@@ -93,12 +93,6 @@ export const api = {
       },
       false
     ),
-  getGoogleLoginUrl: (nextPath = "") =>
-    apiRequest<{ oauth_url: string; state: string }>(
-      nextPath
-        ? `/api/users/google/url?next=${encodeURIComponent(nextPath)}`
-        : "/api/users/google/url"
-    ),
 
   health: () =>
     apiRequest<{
