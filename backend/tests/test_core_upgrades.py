@@ -852,6 +852,140 @@ async def test_collect_available_media_assets_survives_many_text_turns(
     assert urls["https://res.cloudinary.com/demo/image/upload/first_pic.jpg"]["kind"] == "image"
 
 
+@pytest.mark.asyncio
+async def test_meta_api_error_formats_subcode_5258005(test_settings) -> None:
+    from app.services.meta_client import MetaAPIError
+
+    client = MetaGraphClient(test_settings)
+    with respx.mock(assert_all_called=True) as mock:
+        mock.get("https://graph.facebook.com/v21.0/17841400000").mock(
+            return_value=httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "message": "API access blocked.",
+                        "type": "OAuthException",
+                        "code": 200,
+                        "error_subcode": 5258005,
+                        "fbtrace_id": "AZKaqOloeM5",
+                    }
+                },
+            )
+        )
+        with pytest.raises(MetaAPIError) as exc_info:
+            await client.fetch_account_profile("17841400000", "tok")
+        err = exc_info.value
+        assert err.error_code == 200
+        assert err.error_subcode == 5258005
+        assert err.fbtrace_id == "AZKaqOloeM5"
+        assert "5258005" in str(err)
+        assert "business.facebook.com" in str(err)
+
+
+@pytest.mark.asyncio
+async def test_copilot_multi_post_items_schedules_each_image_separately(
+    db_session, test_settings, monkeypatch
+) -> None:
+    from sqlalchemy import select
+    from app.models.entities import InstagramAccount, ScheduledPost
+    from app.services.ai_copilot import AICopilotService
+
+    account = InstagramAccount(
+        ig_user_id="17841499999",
+        username="multi_test_acct",
+        name="Multi Test",
+        timezone="Asia/Kolkata",
+        encrypted_access_token="tok",
+    )
+    db_session.add(account)
+    await db_session.commit()
+    await db_session.refresh(account)
+
+    img1 = "https://res.cloudinary.com/demo/image/upload/img1.jpg"
+    img2 = "https://res.cloudinary.com/demo/image/upload/img2.jpg"
+    img3 = "https://res.cloudinary.com/demo/image/upload/img3.jpg"
+
+    async def fake_agent_turn(*args, **kwargs):
+        return (
+            {
+                "reply": "Scheduled all 3 images as separate posts this week.",
+                "requested_action": "schedule",
+                "requested_scheduled_for_iso": "best",
+                "use_previous_draft": False,
+                "selected_media_refs": [],
+                "proposed_caption": "",
+                "proposed_hashtags": [],
+                "proposed_media_type": "IMAGE",
+                "should_recommend_best_slot": True,
+                "batch_topics": [],
+                "post_items": [
+                    {
+                        "media_refs": ["M1"],
+                        "media_type": "IMAGE",
+                        "caption": "Caption 1 tailored for image 1",
+                        "hashtags": ["#firstpost", "#growth"],
+                        "scheduled_for_iso": "best",
+                    },
+                    {
+                        "media_refs": ["M2"],
+                        "media_type": "IMAGE",
+                        "caption": "Caption 2 tailored for image 2",
+                        "hashtags": ["#secondpost", "#tips"],
+                        "scheduled_for_iso": "best",
+                    },
+                    {
+                        "media_refs": ["M3"],
+                        "media_type": "IMAGE",
+                        "caption": "Caption 3 tailored for image 3",
+                        "hashtags": ["#thirdpost", "#brand"],
+                        "scheduled_for_iso": "best",
+                    },
+                ],
+            },
+            "",
+            {
+                "model": "gemini-3.5-flash-lite",
+                "prompt_tokens": 10,
+                "output_tokens": 10,
+                "thoughts_tokens": 0,
+                "cached_tokens": 0,
+                "total_tokens": 20,
+                "tool_calls": [],
+            },
+        )
+
+    monkeypatch.setattr(
+        "app.services.ai_copilot.generate_agent_turn_with_tools",
+        fake_agent_turn,
+    )
+
+    svc = AICopilotService(test_settings)
+    res = await svc.chat_with_copilot(
+        db_session,
+        account=account,
+        brand=None,
+        user_message="Post these 3 images as 3 separate posts this week",
+        media_urls=[img1, img2, img3],
+        media_type="CAROUSEL",
+    )
+
+    rows = (
+        await db_session.execute(
+            select(ScheduledPost).where(ScheduledPost.account_id == account.id)
+        )
+    ).scalars().all()
+    assert len(rows) == 3
+    assert {tuple(r.media_urls_json) for r in rows} == {(img1,), (img2,), (img3,)}
+    assert {r.caption for r in rows} == {
+        "Caption 1 tailored for image 1",
+        "Caption 2 tailored for image 2",
+        "Caption 3 tailored for image 3",
+    }
+    assert all(r.media_type == "IMAGE" for r in rows)
+    assert len(res["structured_payload"]["scheduled_posts"]) == 3
+    assert len(res["structured_payload"]["draft_posts"]) == 3
+
+
 
 
 

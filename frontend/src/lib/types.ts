@@ -452,6 +452,16 @@ export interface CopilotMessage {
       media_type: "REELS" | "IMAGE" | "CAROUSEL" | "STORIES";
       media_urls?: string[];
     };
+    draft_posts?: Array<{
+      caption: string;
+      hashtags?: string[];
+      media_type: "REELS" | "IMAGE" | "CAROUSEL" | "STORIES";
+      media_urls?: string[];
+      recommended_slot?: {
+        scheduled_for: string;
+        local_display: string;
+      };
+    }>;
     media_urls?: string[];
     media_type?: "REELS" | "IMAGE" | "CAROUSEL" | "STORIES";
     hashtags?: string[];
@@ -469,6 +479,15 @@ export interface CopilotMessage {
       published_permalink?: string;
       last_error?: string;
     };
+    scheduled_posts?: Array<{
+      id: string;
+      status: string;
+      media_type?: string;
+      scheduled_for: string;
+      local_display: string;
+      published_permalink?: string;
+      last_error?: string;
+    }>;
     token_usage?: TokenUsage;
   } | null;
   created_at: string;

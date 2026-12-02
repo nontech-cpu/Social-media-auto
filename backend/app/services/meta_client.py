@@ -13,10 +13,50 @@ from app.core.config import Settings, get_settings
 class MetaAPIError(RuntimeError):
     """Structured error returned by Meta Graph API."""
 
-    def __init__(self, message: str, status_code: int = 400, error_code: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        status_code: int = 400,
+        error_code: int | None = None,
+        error_subcode: int | None = None,
+        fbtrace_id: str = "",
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.error_code = error_code
+        self.error_subcode = error_subcode
+        self.fbtrace_id = fbtrace_id
+
+
+def format_meta_error_message(
+    raw_msg: str,
+    *,
+    error_code: int | None,
+    error_subcode: int | None,
+    fbtrace_id: str = "",
+) -> str:
+    """Turn opaque Meta errors into actionable diagnostics while preserving codes."""
+    trace_suffix = f" [fbtrace: {fbtrace_id}]" if fbtrace_id else ""
+    if error_code == 200 and error_subcode == 5258005:
+        return (
+            "Meta API access blocked (code 200, subcode 5258005). "
+            "Meta has restricted API access on this Facebook account, Page, or Business Portfolio. "
+            "Check business.facebook.com (Account Quality / Business Support Home) and Meta App Alerts, "
+            f"resolve any pending restriction/verification, then reconnect Instagram.{trace_suffix}"
+        )
+    if error_code == 190:
+        return (
+            f"Instagram/Facebook session expired or revoked (code 190"
+            f"{f', subcode {error_subcode}' if error_subcode else ''}). "
+            f"Please reconnect your Instagram account in Setup & Brand.{trace_suffix}"
+        )
+    code_parts: list[str] = []
+    if error_code is not None:
+        code_parts.append(f"code {error_code}")
+    if error_subcode is not None:
+        code_parts.append(f"subcode {error_subcode}")
+    code_suffix = f" ({', '.join(code_parts)})" if code_parts else ""
+    return f"{raw_msg}{code_suffix}{trace_suffix}"
 
 
 class MetaGraphClient:
@@ -75,8 +115,23 @@ class MetaGraphClient:
 
         if response.status_code >= 400 or "error" in payload:
             err = payload.get("error", {})
-            msg = err.get("error_user_msg") or err.get("message") or f"Meta API HTTP {response.status_code}"
-            raise MetaAPIError(msg, status_code=response.status_code, error_code=err.get("code"))
+            raw_msg = err.get("error_user_msg") or err.get("message") or f"Meta API HTTP {response.status_code}"
+            err_code = err.get("code")
+            err_subcode = err.get("error_subcode")
+            fbtrace_id = str(err.get("fbtrace_id") or "")
+            msg = format_meta_error_message(
+                raw_msg,
+                error_code=err_code,
+                error_subcode=err_subcode,
+                fbtrace_id=fbtrace_id,
+            )
+            raise MetaAPIError(
+                msg,
+                status_code=response.status_code,
+                error_code=err_code,
+                error_subcode=err_subcode,
+                fbtrace_id=fbtrace_id,
+            )
         return payload
 
     async def exchange_code_for_long_lived_token(self, code: str) -> tuple[str, datetime]:

@@ -377,18 +377,65 @@ export function CopilotDrawer({
 
                 <p className="whitespace-pre-wrap">{m.content}</p>
 
-                {m.structured_payload?.draft_post?.caption && (
-                  <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-800">
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Proposed Caption ({m.structured_payload.draft_post.media_type})
-                    </p>
-                    <p className="whitespace-pre-wrap">
-                      {m.structured_payload.draft_post.caption}
-                    </p>
-                  </div>
-                )}
+                {m.structured_payload?.draft_posts &&
+                  m.structured_payload.draft_posts.length > 1 &&
+                  !m.structured_payload?.scheduled_posts && (
+                    <div className="mt-3 space-y-2">
+                      {m.structured_payload.draft_posts.map((dp, idx) => (
+                        <div
+                          key={`${m.id}-dp-${idx}`}
+                          className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-800"
+                        >
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              Post {idx + 1} ({dp.media_type})
+                              {dp.recommended_slot?.local_display
+                                ? ` • ${dp.recommended_slot.local_display}`
+                                : ""}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onLoadDraft({
+                                  caption: dp.caption || "",
+                                  mediaType: dp.media_type || "IMAGE",
+                                  mediaUrls: dp.media_urls || [],
+                                  hashtags: dp.hashtags || m.structured_payload?.hashtags || [],
+                                  scheduledFor: dp.recommended_slot?.scheduled_for,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-slate-800"
+                            >
+                              <Sparkles className="h-2.5 w-2.5" /> Edit
+                            </button>
+                          </div>
+                          <p className="whitespace-pre-wrap">{dp.caption}</p>
+                          {dp.hashtags && dp.hashtags.length > 0 && (
+                            <p className="mt-1.5 text-[10px] font-medium text-indigo-600">
+                              {dp.hashtags.join(" ")}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                {m.structured_payload?.hashtags &&
+                {(!m.structured_payload?.draft_posts ||
+                  m.structured_payload.draft_posts.length <= 1) &&
+                  m.structured_payload?.draft_post?.caption && (
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-800">
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Proposed Caption ({m.structured_payload.draft_post.media_type})
+                      </p>
+                      <p className="whitespace-pre-wrap">
+                        {m.structured_payload.draft_post.caption}
+                      </p>
+                    </div>
+                  )}
+
+                {(!m.structured_payload?.draft_posts ||
+                  m.structured_payload.draft_posts.length <= 1) &&
+                  m.structured_payload?.hashtags &&
                   m.structured_payload.hashtags.length > 0 && (
                     <p className="mt-2 text-[11px] font-medium text-indigo-600">
                       {m.structured_payload.hashtags.join(" ")}
@@ -407,32 +454,54 @@ export function CopilotDrawer({
                     </div>
                   )}
 
-                {m.structured_payload?.scheduled_post && (
-                  <div
-                    className={`mt-3 rounded-xl border p-2.5 text-[11px] ${
-                      m.structured_payload.scheduled_post.status === "FAILED"
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    }`}
-                  >
-                    <p className="font-semibold">
-                      Status: {m.structured_payload.scheduled_post.status} •{" "}
-                      {m.structured_payload.scheduled_post.local_display}
-                    </p>
-                    {m.structured_payload.scheduled_post.published_permalink && (
-                      <a
-                        href={m.structured_payload.scheduled_post.published_permalink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-1 inline-block underline"
+                {m.structured_payload?.scheduled_posts &&
+                m.structured_payload.scheduled_posts.length > 1 ? (
+                  <div className="mt-3 space-y-1.5">
+                    {m.structured_payload.scheduled_posts.map((sp, idx) => (
+                      <div
+                        key={sp.id || `${m.id}-sp-${idx}`}
+                        className={`rounded-xl border p-2.5 text-[11px] ${
+                          sp.status === "FAILED"
+                            ? "border-rose-200 bg-rose-50 text-rose-800"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        }`}
                       >
-                        View on Instagram →
-                      </a>
-                    )}
-                    {m.structured_payload.scheduled_post.last_error && (
-                      <p className="mt-1">{m.structured_payload.scheduled_post.last_error}</p>
-                    )}
+                        <p className="font-semibold">
+                          Post {idx + 1} ({sp.media_type || "IMAGE"}): {sp.status} •{" "}
+                          {sp.local_display}
+                        </p>
+                        {sp.last_error && <p className="mt-1">{sp.last_error}</p>}
+                      </div>
+                    ))}
                   </div>
+                ) : (
+                  m.structured_payload?.scheduled_post && (
+                    <div
+                      className={`mt-3 rounded-xl border p-2.5 text-[11px] ${
+                        m.structured_payload.scheduled_post.status === "FAILED"
+                          ? "border-rose-200 bg-rose-50 text-rose-800"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      }`}
+                    >
+                      <p className="font-semibold">
+                        Status: {m.structured_payload.scheduled_post.status} •{" "}
+                        {m.structured_payload.scheduled_post.local_display}
+                      </p>
+                      {m.structured_payload.scheduled_post.published_permalink && (
+                        <a
+                          href={m.structured_payload.scheduled_post.published_permalink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-1 inline-block underline"
+                        >
+                          View on Instagram →
+                        </a>
+                      )}
+                      {m.structured_payload.scheduled_post.last_error && (
+                        <p className="mt-1">{m.structured_payload.scheduled_post.last_error}</p>
+                      )}
+                    </div>
+                  )
                 )}
 
                 {m.structured_payload?.draft_post && !m.structured_payload?.scheduled_post && (

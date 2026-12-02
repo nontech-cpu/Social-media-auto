@@ -76,6 +76,24 @@ class GeneratedPostPackage(BaseModel):
     hashtag_strategy_note: str
 
 
+class CopilotPostPlanItem(BaseModel):
+    media_refs: list[str] = Field(
+        description="Asset refs like ['M1'] from available_media for this specific post"
+    )
+    media_type: str = Field(
+        description="IMAGE | REELS | CAROUSEL | STORIES",
+    )
+    caption: str = Field(
+        description="Ready-to-publish caption tailored specifically to this post/image",
+    )
+    hashtags: list[str] = Field(
+        description="5-12 reach-boosting lowercase #hashtags tailored specifically to this post",
+    )
+    scheduled_for_iso: str = Field(
+        description="ISO-8601 datetime with timezone offset, 'best' to auto-pick distinct peak slot, or empty string",
+    )
+
+
 class CopilotChatAction(BaseModel):
     reply: str = Field(
         description=(
@@ -97,7 +115,7 @@ class CopilotChatAction(BaseModel):
         description="Asset refs like ['M1'] from available_media when user picks/schedules specific uploaded media (e.g. the .mp4 video)",
     )
     proposed_caption: str = Field(
-        description="Ready-to-publish caption if drafting/updating a post, otherwise empty string"
+        description="Ready-to-publish caption if drafting/updating a single post, otherwise empty string"
     )
     proposed_hashtags: list[str] = Field(
         description="8-12 reach-boosting lowercase #hashtags relevant to the post/topic, or empty list if purely conversational"
@@ -107,8 +125,58 @@ class CopilotChatAction(BaseModel):
         description="True if user wants posting time recommendation or scheduling, else false"
     )
     batch_topics: list[str] = Field(
-        description="List of post topics if user wants multiple posts planned/queued, else empty list"
+        description="List of post topics if user wants multiple text-only posts planned/queued, else empty list"
     )
+    post_items: list[CopilotPostPlanItem] = Field(
+        description=(
+            "Populate when user wants MULTIPLE separate posts (e.g. '1 image as 1 post', '3 different captions/hashtags', "
+            "or 'post these 3 images on different days this week'). Leave empty list [] for a single post/carousel."
+        ),
+    )
+
+
+def _normalize_hashtags(raw_tags: list[str], limit: int = 15) -> list[str]:
+    """Deduplicate and normalize #hashtags to lowercase without spaces."""
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw_tag in raw_tags or []:
+        t = str(raw_tag).strip().lower().replace(" ", "")
+        if not t:
+            continue
+        if not t.startswith("#"):
+            t = "#" + t
+        if t not in seen:
+            seen.add(t)
+            cleaned.append(t)
+            if len(cleaned) >= limit:
+                break
+    return cleaned
+
+
+def _resolve_target_slot(
+    iso_val: str,
+    tz: ZoneInfo,
+    slots_pool: list[Any],
+    slot_idx: int,
+) -> tuple[datetime, str, float]:
+    """Parse an explicit ISO timestamp or pick the next distinct recommended slot."""
+    cleaned = (iso_val or "").strip()
+    if cleaned and cleaned.lower() != "best":
+        try:
+            parsed_dt = datetime.fromisoformat(cleaned)
+            if parsed_dt.tzinfo is None:
+                parsed_dt = parsed_dt.replace(tzinfo=tz)
+            return (
+                parsed_dt.astimezone(timezone.utc),
+                f"Scheduled at user-requested time ({parsed_dt.astimezone(tz).strftime('%a, %b %d at %I:%M %p')}).",
+                0.0,
+            )
+        except ValueError:
+            pass
+    if slots_pool:
+        slot = slots_pool[min(slot_idx, len(slots_pool) - 1)]
+        return slot.scheduled_for_utc, slot.rationale, slot.combined_score
+    return datetime.now(timezone.utc), "Scheduled via AI Copilot chat.", 0.0
 
 
 def _infer_media_ext_and_kind(
@@ -346,6 +414,30 @@ _COPILOT_TOOLS: list[types.Tool] = [
                         "batch_topics": types.Schema(
                             type=types.Type.ARRAY,
                             items=types.Schema(type=types.Type.STRING),
+                        ),
+                        "post_items": types.Schema(
+                            type=types.Type.ARRAY,
+                            description=(
+                                "Use when user wants MULTIPLE separate posts (e.g. 1 image per post, different captions/hashtags, "
+                                "or different days this week). Leave empty for a single post/carousel."
+                            ),
+                            items=types.Schema(
+                                type=types.Type.OBJECT,
+                                properties={
+                                    "media_refs": types.Schema(
+                                        type=types.Type.ARRAY,
+                                        items=types.Schema(type=types.Type.STRING),
+                                    ),
+                                    "media_type": types.Schema(type=types.Type.STRING),
+                                    "caption": types.Schema(type=types.Type.STRING),
+                                    "hashtags": types.Schema(
+                                        type=types.Type.ARRAY,
+                                        items=types.Schema(type=types.Type.STRING),
+                                    ),
+                                    "scheduled_for_iso": types.Schema(type=types.Type.STRING),
+                                },
+                                required=["caption", "hashtags", "media_type"],
+                            ),
                         ),
                     },
                     required=["reply", "requested_action"],
@@ -652,12 +744,18 @@ class AICopilotService:
 
         slot_media_hint = media_type or prior_media_type or ("CAROUSEL" if len(attached_urls) > 1 else None)
 
-        # Fetch up to 3 attached images so Gemini Vision can inspect the actual visual content
+        # Fetch up to 3 attached (or follow-up prior/unscheduled) images so Gemini Vision can inspect visual content
+        url_to_ref = {m["url"]: m["ref"] for m in available_media}
+        vision_candidate_urls = attached_urls or (
+            (prior_media_urls or [m["url"] for m in available_media if m["status"] == "chat_unscheduled"])
+            if _needs_structured_action_fallback(user_message, attached_urls)
+            else []
+        )
         media_parts: list[types.Part] = []
         image_urls = [
             u
-            for u in attached_urls[:3]
-            if not u.lower().split("?")[0].endswith((".mp4", ".mov"))
+            for u in vision_candidate_urls[:3]
+            if not u.lower().split("?")[0].endswith((".mp4", ".mov", ".m4v", ".webm"))
         ]
         if image_urls:
             async with httpx.AsyncClient(timeout=8.0) as http:
@@ -752,6 +850,8 @@ class AICopilotService:
             "- `available_media` lists uploaded photos/videos persistently across turns (`M1`, `M2`, ... with `.mp4`/`.jpg` & status). When user asks about previously sent files (e.g. '2 media', '.mp4 video'), check `available_media` or call `get_recent_posts`.\n"
             "- ONLY set `requested_action='schedule'` or `'publish_now'` when user explicitly commands scheduling/posting. If user is asking about/clarifying uploaded media, set `requested_action='chat'`.\n"
             "- When user selects/schedules specific uploaded file(s) (e.g. 'post the mp4 video'), set `selected_media_refs=['M1']` matching exact ref(s) from `available_media`.\n"
+            "- MULTI-POST vs CAROUSEL: When user wants MULTIPLE separate posts (e.g. '1 image as 1 post', '3 different captions/hashtags', 'post these 3 images on different days this week'), populate `post_items` with ONE item per post (each having its own `media_refs` like `['M1']`, `media_type='IMAGE'`, unique `caption`, unique `hashtags`, and `scheduled_for_iso='best'` or requested date). Use `CAROUSEL` (single post) ONLY when user wants multiple images combined into one swipeable post.\n"
+            "- NEVER claim in `reply` that multiple posts were scheduled unless you populated `post_items` with `requested_action='schedule'`.\n"
             "- For `schedule`, convert clock times using `current_local_iso` timezone (if today's clock time passed, use tomorrow), or `'best'` if user asks for optimal time.\n"
             "- For Instagram Stories (`proposed_media_type='STORIES'`), adapt 100% creatively to any requested style/vibe/poll/CTA and put overlay/CTA ideas in `proposed_caption`."
         )
@@ -775,6 +875,7 @@ class AICopilotService:
             turn_payload["attached_media"] = {
                 "media_type": media_type or ("CAROUSEL" if len(attached_urls) > 1 else "REELS"),
                 "count": len(attached_urls),
+                "refs": [url_to_ref[u] for u in attached_urls if u in url_to_ref],
                 "visual_images_provided": len(media_parts),
             }
         if prior_media_urls or prior_caption:
@@ -828,6 +929,21 @@ class AICopilotService:
                     finish_args.get("should_recommend_best_slot", False)
                 ),
                 batch_topics=[str(t) for t in (finish_args.get("batch_topics") or [])],
+                post_items=[
+                    CopilotPostPlanItem(
+                        media_refs=[
+                            str(r).strip().upper()
+                            for r in (item.get("media_refs") or [])
+                            if str(r).strip()
+                        ],
+                        media_type=str(item.get("media_type") or "IMAGE").upper(),
+                        caption=str(item.get("caption") or ""),
+                        hashtags=[str(t) for t in (item.get("hashtags") or [])],
+                        scheduled_for_iso=str(item.get("scheduled_for_iso") or ""),
+                    )
+                    for item in (finish_args.get("post_items") or [])
+                    if isinstance(item, dict) and str(item.get("caption") or "").strip()
+                ],
             )
         elif plain_reply and not _needs_structured_action_fallback(user_message, attached_urls):
             action = CopilotChatAction(
@@ -841,6 +957,7 @@ class AICopilotService:
                 proposed_media_type=media_type or prior_media_type or "REELS",
                 should_recommend_best_slot=False,
                 batch_topics=[],
+                post_items=[],
             )
         else:
             fallback_prompt = (
@@ -908,27 +1025,61 @@ class AICopilotService:
             else (action.proposed_caption or prior_caption)
         )
 
-        cleaned_tags: list[str] = []
-        seen_tags: set[str] = set()
         raw_tag_source = (
             prior_hashtags
             if (action.use_previous_draft and prior_hashtags)
             else action.proposed_hashtags
         )
-        for raw_tag in raw_tag_source:
-            t = raw_tag.strip().lower().replace(" ", "")
-            if not t:
-                continue
-            if not t.startswith("#"):
-                t = "#" + t
-            if t not in seen_tags:
-                seen_tags.add(t)
-                cleaned_tags.append(t)
+        cleaned_tags = _normalize_hashtags(raw_tag_source)
 
-        if action.requested_action == "chat" and not attached_urls:
+        # Unify single-post and multi-post plans into one list
+        fallback_media_pool = attached_urls or prior_media_urls or unscheduled_fallback
+        planned_posts: list[dict[str, Any]] = []
+        if action.post_items:
+            for idx, item in enumerate(action.post_items):
+                item_assets = [
+                    ref_to_asset[r.strip().upper()]
+                    for r in item.media_refs
+                    if r.strip().upper() in ref_to_asset
+                ]
+                item_urls = [a["url"] for a in item_assets]
+                if not item_urls and idx < len(fallback_media_pool):
+                    item_urls = [fallback_media_pool[idx]]
+                item_type = item.media_type.upper() if item.media_type else ""
+                if item_type not in ("IMAGE", "REELS", "CAROUSEL", "STORIES"):
+                    item_type = (
+                        "CAROUSEL"
+                        if len(item_urls) > 1
+                        else (item_assets[0]["media_type"] if item_assets else "IMAGE")
+                    )
+                item_tags = _normalize_hashtags(item.hashtags) or cleaned_tags
+                planned_posts.append(
+                    {
+                        "media_urls": item_urls,
+                        "media_type": item_type,
+                        "caption": item.caption.strip() or effective_caption,
+                        "hashtags": item_tags[:15],
+                        "scheduled_for_iso": item.scheduled_for_iso or action.requested_scheduled_for_iso,
+                    }
+                )
+        else:
+            planned_posts.append(
+                {
+                    "media_urls": effective_media_urls,
+                    "media_type": effective_media_type,
+                    "caption": effective_caption,
+                    "hashtags": cleaned_tags[:15],
+                    "scheduled_for_iso": action.requested_scheduled_for_iso,
+                }
+            )
+
+        is_multi_plan = len(planned_posts) > 1
+        has_any_draft_content = any(p["caption"] or p["media_urls"] for p in planned_posts)
+
+        if action.requested_action == "chat" and not attached_urls and not is_multi_plan:
             structured_payload = {}
         else:
-            if cleaned_tags:
+            if not is_multi_plan and cleaned_tags:
                 if not (action.use_previous_draft and prior_hashtags):
                     ranked_chat = await self.hashtag_engine.enrich_and_rank_candidates(
                         db,
@@ -948,10 +1099,13 @@ class AICopilotService:
                     ]
                 else:
                     structured_payload["hashtags"] = cleaned_tags[:15]
+            elif is_multi_plan and planned_posts[0]["hashtags"]:
+                structured_payload["hashtags"] = planned_posts[0]["hashtags"]
 
-            if action.should_recommend_best_slot or effective_caption or effective_media_urls:
-                slot_count = max(1, len(action.batch_topics))
-                slots = (await _ensure_slots(slot_count, slot_media_hint))[:slot_count]
+            slots_pool: list[Any] = []
+            if action.should_recommend_best_slot or has_any_draft_content:
+                slot_count = max(len(planned_posts), len(action.batch_topics), 1)
+                slots_pool = (await _ensure_slots(slot_count, slot_media_hint))[:slot_count]
                 structured_payload["recommended_slots"] = [
                     {
                         "scheduled_for": s.scheduled_for_utc.isoformat(),
@@ -959,18 +1113,43 @@ class AICopilotService:
                         "combined_score": s.combined_score,
                         "rationale": s.rationale,
                     }
-                    for s in slots
+                    for s in slots_pool
                 ]
-            if effective_caption or effective_media_urls:
-                structured_payload["draft_post"] = {
-                    "caption": effective_caption,
-                    "media_type": effective_media_type,
-                    "media_urls": effective_media_urls,
-                }
+
+            if has_any_draft_content:
+                draft_list = [
+                    {
+                        "caption": p["caption"],
+                        "hashtags": p["hashtags"],
+                        "media_type": p["media_type"],
+                        "media_urls": p["media_urls"],
+                        **(
+                            {
+                                "recommended_slot": {
+                                    "scheduled_for": slots_pool[idx].scheduled_for_utc.isoformat(),
+                                    "local_display": slots_pool[idx].local_display,
+                                }
+                            }
+                            if idx < len(slots_pool)
+                            else {}
+                        ),
+                    }
+                    for idx, p in enumerate(planned_posts)
+                    if p["caption"] or p["media_urls"]
+                ]
+                if len(draft_list) > 1:
+                    structured_payload["draft_posts"] = draft_list
+                if draft_list:
+                    structured_payload["draft_post"] = {
+                        "caption": draft_list[0]["caption"],
+                        "media_type": draft_list[0]["media_type"],
+                        "media_urls": draft_list[0]["media_urls"],
+                    }
 
         reply_text = action.reply
         if action.requested_action in ("schedule", "publish_now"):
-            if not effective_media_urls:
+            schedulable_posts = [p for p in planned_posts if p["media_urls"]]
+            if not schedulable_posts:
                 if available_media:
                     summary = ", ".join(
                         f"{m['ref']} ({m['media_type']} {m['ext']}, {m['status']})"
@@ -986,83 +1165,95 @@ class AICopilotService:
                         "your media first, then tell me when to schedule or publish it."
                     )
             else:
-                target_dt = datetime.now(timezone.utc)
-                rationale_text = "Scheduled via AI Copilot chat."
-                predicted_slot_score = 0.0
                 if action.requested_action == "schedule":
-                    iso_val = action.requested_scheduled_for_iso.strip()
-                    if iso_val and iso_val.lower() != "best":
-                        try:
-                            parsed_dt = datetime.fromisoformat(iso_val)
-                            if parsed_dt.tzinfo is None:
-                                parsed_dt = parsed_dt.replace(tzinfo=tz)
-                            target_dt = parsed_dt.astimezone(timezone.utc)
-                            rationale_text = f"Scheduled at user-requested time ({parsed_dt.astimezone(tz).strftime('%a, %b %d at %I:%M %p')})."
-                        except ValueError:
-                            slots = await _ensure_slots(1, slot_media_hint)
-                            target_dt = slots[0].scheduled_for_utc
-                            rationale_text = slots[0].rationale
-                            predicted_slot_score = slots[0].combined_score
-                    else:
-                        slots = await _ensure_slots(1, slot_media_hint)
-                        target_dt = slots[0].scheduled_for_utc
-                        rationale_text = slots[0].rationale
-                        predicted_slot_score = slots[0].combined_score
-
-                post_row = ScheduledPost(
-                    account_id=account.id,
-                    media_type=effective_media_type,
-                    media_urls_json=effective_media_urls,
-                    caption=effective_caption,
-                    hashtags_json=cleaned_tags[:15],
-                    share_to_feed=True,
-                    scheduled_for=target_dt,
-                    timezone=account.timezone,
-                    status="PUBLISHING" if action.requested_action == "publish_now" else "QUEUED",
-                    ai_rationale=rationale_text,
-                    predicted_score=predicted_slot_score,
-                )
-                db.add(post_row)
-                await db.commit()
-                await db.refresh(post_row)
-
-                sched_utc = (
-                    post_row.scheduled_for.replace(tzinfo=timezone.utc)
-                    if post_row.scheduled_for.tzinfo is None
-                    else post_row.scheduled_for
-                )
-                local_disp = sched_utc.astimezone(tz).strftime("%a, %b %d at %I:%M %p")
-
-                if action.requested_action == "publish_now":
-                    post_row = await publish_scheduled_post(
-                        db,
-                        post_row,
-                        account,
-                        meta_client=MetaGraphClient(self.settings),
-                        cipher=get_token_cipher(),
-                        settings=self.settings,
-                        write_copilot_notification=False,
-                    )
-                    if post_row.status == "PUBLISHED":
-                        link_note = f"\nLink: {post_row.published_permalink}" if post_row.published_permalink else ""
-                        reply_text = f"{action.reply.rstrip()}{link_note}" if action.reply.strip() else f"Published live on Instagram!{link_note}"
-                    else:
-                        reply_text = f"Publish failed: {post_row.last_error}"
+                    slots_for_sched = await _ensure_slots(len(schedulable_posts), slot_media_hint)
                 else:
-                    reply_text = (
-                        action.reply
-                        if action.reply.strip()
-                        else f"Scheduled in your queue for {local_disp} ({account.timezone})."
+                    slots_for_sched = []
+
+                scheduled_results: list[dict[str, Any]] = []
+                for idx, p in enumerate(schedulable_posts):
+                    if action.requested_action == "schedule":
+                        target_dt, rationale_text, predicted_slot_score = _resolve_target_slot(
+                            p["scheduled_for_iso"], tz, slots_for_sched, idx
+                        )
+                    else:
+                        target_dt = datetime.now(timezone.utc)
+                        rationale_text = "Published immediately via AI Copilot chat."
+                        predicted_slot_score = 0.0
+
+                    post_row = ScheduledPost(
+                        account_id=account.id,
+                        media_type=p["media_type"],
+                        media_urls_json=p["media_urls"],
+                        caption=p["caption"],
+                        hashtags_json=p["hashtags"],
+                        share_to_feed=True,
+                        scheduled_for=target_dt,
+                        timezone=account.timezone,
+                        status="PUBLISHING" if action.requested_action == "publish_now" else "QUEUED",
+                        ai_rationale=rationale_text,
+                        predicted_score=predicted_slot_score,
+                    )
+                    db.add(post_row)
+                    await db.flush()
+
+                    if action.requested_action == "publish_now":
+                        await db.commit()
+                        await db.refresh(post_row)
+                        post_row = await publish_scheduled_post(
+                            db,
+                            post_row,
+                            account,
+                            meta_client=MetaGraphClient(self.settings),
+                            cipher=get_token_cipher(),
+                            settings=self.settings,
+                            write_copilot_notification=False,
+                        )
+
+                    sched_utc = (
+                        post_row.scheduled_for.replace(tzinfo=timezone.utc)
+                        if post_row.scheduled_for.tzinfo is None
+                        else post_row.scheduled_for
+                    )
+                    local_disp = sched_utc.astimezone(tz).strftime("%a, %b %d at %I:%M %p")
+                    scheduled_results.append(
+                        {
+                            "id": post_row.id,
+                            "status": post_row.status,
+                            "media_type": post_row.media_type,
+                            "scheduled_for": sched_utc.isoformat(),
+                            "local_display": local_disp,
+                            "published_permalink": post_row.published_permalink,
+                            "last_error": post_row.last_error,
+                        }
                     )
 
-                structured_payload["scheduled_post"] = {
-                    "id": post_row.id,
-                    "status": post_row.status,
-                    "scheduled_for": sched_utc.isoformat(),
-                    "local_display": local_disp,
-                    "published_permalink": post_row.published_permalink,
-                    "last_error": post_row.last_error,
-                }
+                await db.commit()
+
+                if len(scheduled_results) == 1:
+                    only = scheduled_results[0]
+                    if action.requested_action == "publish_now":
+                        if only["status"] == "PUBLISHED":
+                            link_note = f"\nLink: {only['published_permalink']}" if only["published_permalink"] else ""
+                            reply_text = f"{action.reply.rstrip()}{link_note}" if action.reply.strip() else f"Published live on Instagram!{link_note}"
+                        else:
+                            reply_text = f"Publish failed: {only['last_error']}"
+                    else:
+                        reply_text = (
+                            action.reply
+                            if action.reply.strip()
+                            else f"Scheduled in your queue for {only['local_display']} ({account.timezone})."
+                        )
+                else:
+                    summary_lines = [
+                        f"{i + 1}. {res['media_type']} — {res['status']} • {res['local_display']}"
+                        for i, res in enumerate(scheduled_results)
+                    ]
+                    if not action.reply.strip():
+                        reply_text = f"Scheduled {len(scheduled_results)} separate posts:\n" + "\n".join(summary_lines)
+                    structured_payload["scheduled_posts"] = scheduled_results
+
+                structured_payload["scheduled_post"] = scheduled_results[0]
 
         structured_payload["token_usage"] = chat_usage
 
