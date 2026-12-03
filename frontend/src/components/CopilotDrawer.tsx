@@ -74,9 +74,10 @@ export function CopilotDrawer({
         .then((res) => {
           if (!active) return;
           setMessages((prev) => {
-            if (res.messages.length !== prev.length) {
-              const latest = res.messages[res.messages.length - 1];
-              if (latest?.structured_payload?.scheduled_post) {
+            const latest = res.messages[res.messages.length - 1];
+            const prevLatest = prev[prev.length - 1];
+            if (latest?.id !== prevLatest?.id || res.messages.length !== prev.length) {
+              if (latest?.structured_payload?.scheduled_post || latest?.structured_payload?.scheduled_posts) {
                 onPostsUpdated();
               }
             }

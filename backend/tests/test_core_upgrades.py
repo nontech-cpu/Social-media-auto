@@ -986,6 +986,47 @@ async def test_copilot_multi_post_items_schedules_each_image_separately(
     assert len(res["structured_payload"]["draft_posts"]) == 3
 
 
+@pytest.mark.asyncio
+async def test_copilot_history_returns_latest_messages_when_exceeding_limit(
+    db_session,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+    from app.api.routes.ai import get_copilot_history
+    from app.models.entities import CopilotMessage, InstagramAccount, User
+
+    user = User(email="hist@example.com", password_hash="x", full_name="Hist")
+    db_session.add(user)
+    await db_session.flush()
+    account = InstagramAccount(
+        user_id=user.id,
+        ig_user_id="17841488888",
+        username="hist_acct",
+        name="Hist Acct",
+        timezone="UTC",
+        encrypted_access_token="tok",
+    )
+    db_session.add(account)
+    await db_session.flush()
+
+    base = datetime.now(timezone.utc) - timedelta(hours=2)
+    for i in range(60):
+        db_session.add(
+            CopilotMessage(
+                account_id=account.id,
+                role="user" if i % 2 == 0 else "assistant",
+                content=f"msg-{i}",
+                created_at=base + timedelta(seconds=i),
+            )
+        )
+    await db_session.commit()
+
+    res = await get_copilot_history(account.id, limit=50, current_user=user, db=db_session)
+    contents = [m["content"] for m in res["messages"]]
+    assert len(contents) == 50
+    assert contents[0] == "msg-10"
+    assert contents[-1] == "msg-59"
+
+
 
 
 

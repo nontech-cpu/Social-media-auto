@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from google.genai.errors import APIError as GeminiAPIError
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -174,18 +174,25 @@ async def plan_smart_batch_queue(
 @router.get("/{account_id}/chat")
 async def get_copilot_history(
     account_id: str,
+    limit: int = Query(default=100, ge=1, le=200),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     account, _ = await _load_account_and_brand(db, account_id, current_user)
-    rows = (
-        await db.execute(
-            select(CopilotMessage)
-            .where(CopilotMessage.account_id == account.id)
-            .order_by(CopilotMessage.created_at.asc())
-            .limit(50)
+    rows = list(
+        reversed(
+            (
+                await db.execute(
+                    select(CopilotMessage)
+                    .where(CopilotMessage.account_id == account.id)
+                    .order_by(CopilotMessage.created_at.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
         )
-    ).scalars().all()
+    )
     return {
         "messages": [
             {
